@@ -54,18 +54,24 @@ export const RoleCreateDialogComponent: React.FC<RoleCreateDialogComponentProps>
     })
 
     return <InputDialog
-        onSubmit={validate}
         title={"Create new role"}
         description={"Roles bundle a set of permissions that you can assign to members of this workspace."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        <TextInput required
-                   w={"100%"}
-                   title={"Name"}
-                   description={"Provide a simple role name"}
-                   placeholder={"E.g. Maintainer"}
-                   {...inputs.getInputProps("name")}/>
-        <Spacing spacing={"xl"}/>
-        <Button type={"submit"} color={"success"} w={"100%"}>Create role</Button>
+        <form noValidate onSubmit={(event) => {
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <TextInput required
+                       w={"100%"}
+                       title={"Name"}
+                       description={"Provide a simple role name"}
+                       placeholder={"E.g. Maintainer"}
+                       {...inputs.getInputProps("name")}/>
+            <Spacing spacing={"xl"}/>
+            <Button type={"submit"} color={"success"} w={"100%"}>Create role</Button>
+        </form>
     </InputDialog>
 }

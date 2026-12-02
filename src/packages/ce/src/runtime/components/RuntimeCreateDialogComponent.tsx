@@ -73,41 +73,47 @@ export const RuntimeCreateDialogComponent: React.FC<RuntimeCreateDialogComponent
     })
 
     return <InputDialog
-        onSubmit={!token ? validate : undefined}
         title={!token ? "Create new runtime" : "Runtime created"}
         description={!token
             ? "Global runtimes are the environments where your applications run across all workspaces."
             : "Copy this token now — it links your runtime to Sculptor and won't be shown again."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        {!token ? (
-            <>
+        <form noValidate onSubmit={(event) => {
+            if (!token) validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            {!token ? (
+                <>
+                    <TextInput required
+                               w={"100%"}
+                               title={"Name"}
+                               description={"Provide a simple runtime name"}
+                               placeholder={"E.g. CodeZero Runtime #1"}
+                               {...inputs.getInputProps("name")}/>
+                    <Spacing spacing={"md"}/>
+                    <TextInput required
+                               w={"100%"}
+                               title={"Description"}
+                               description={"Provide a simple runtime description"}
+                               placeholder={"E.g. CodeZero main http runtime"}
+                               {...inputs.getInputProps("description")}/>
+                </>
+            ) : (
                 <TextInput required
                            w={"100%"}
-                           title={"Name"}
-                           description={"Provide a simple runtime name"}
-                           placeholder={"E.g. CodeZero Runtime #1"}
-                           {...inputs.getInputProps("name")}/>
-                <Spacing spacing={"md"}/>
-                <TextInput required
-                           w={"100%"}
-                           title={"Description"}
-                           description={"Provide a simple runtime description"}
-                           placeholder={"E.g. CodeZero main http runtime"}
-                           {...inputs.getInputProps("description")}/>
-            </>
-        ) : (
-            <TextInput required
-                       w={"100%"}
-                       title={"Token"}
-                       value={token}
-                       description={"This token is used to link your runtime to our internal system."}/>
-        )}
-        <Spacing spacing={"xl"}/>
-        {!token ? (
-            <Button type={"submit"} color={"success"} w={"100%"}>Create runtime</Button>
-        ) : (
-            <Button color={"success"} w={"100%"} onClick={() => onOpenChange?.(false)}>Done</Button>
-        )}
+                           title={"Token"}
+                           value={token}
+                           description={"This token is used to link your runtime to our internal system."}/>
+            )}
+            <Spacing spacing={"xl"}/>
+            {!token ? (
+                <Button type={"submit"} color={"success"} w={"100%"}>Create runtime</Button>
+            ) : (
+                <Button color={"success"} w={"100%"} onClick={() => onOpenChange?.(false)}>Done</Button>
+            )}
+        </form>
     </InputDialog>
 }

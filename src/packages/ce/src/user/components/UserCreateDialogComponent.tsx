@@ -97,55 +97,62 @@ export const UserCreateDialogComponent: React.FC<UserCreateDialogComponentProps>
         }
     })
 
-    return <InputDialog onSubmit={validate} title={"Invite a new user"} description={"Create a new user with access to your instance. They can log in with the credentials you provide."} open={open} onOpenChange={(open) => onOpenChange?.(open)}>
-        <Row>
-            <Col xs={6}>
-                <TextInput w={"100%"} placeholder={"Firstname"}
-                           left={<IconUser size={16}/>} leftType={"icon"}
-                           {...inputs.getInputProps("firstname")}/>
-            </Col>
-            <Col xs={6}>
-                <TextInput w={"100%"} placeholder={"Lastname"}
-                           left={<IconUser size={16}/>} leftType={"icon"}
-                           {...inputs.getInputProps("lastname")}/>
-            </Col>
-        </Row>
-        <Spacing spacing={"md"}/>
-        <EmailInput w={"100%"} placeholder={"Email"}
-                    left={<IconMail size={16}/>} leftType={"icon"}
-                    {...inputs.getInputProps("email")}/>
-        <Spacing spacing={"md"}/>
-        <TextInput w={"100%"} placeholder={"Username"}
-                   left={<IconAt size={16}/>} leftType={"icon"}
-                   {...inputs.getInputProps("username")}/>
-        <Spacing spacing={"md"}/>
-        <PasswordInput w={"100%"} placeholder={"Password"}
-                       left={<IconLock size={16}/>} leftType={"icon"}
-                       onChange={() => validate("password")}
-                       {...inputs.getInputProps("password")}/>
-        <Spacing spacing={"md"}/>
-        <PasswordInput w={"100%"} placeholder={"Repeat password"}
-                       left={<IconLock size={16}/>} leftType={"icon"}
-                       onChange={() => validate("repeatPassword")}
-                       {...inputs.getInputProps("repeatPassword")}/>
-        <Spacing spacing={"md"}/>
-        <Card color={"tertiary"}>
-            <CardSection border>
-                <Flex justify={"space-between"} align={"center"}>
-                    <Flex style={{gap: ".35rem", flexDirection: "column"}}>
-                        <Text size={"md"} hierarchy={"primary"}>Admin</Text>
-                        <Text size={"md"} hierarchy={"tertiary"}>Grant this user administrator
-                            privileges.</Text>
+    return <InputDialog title={"Invite a new user"} description={"Create a new user with access to your instance. They can log in with the credentials you provide."} open={open} onOpenChange={(open) => onOpenChange?.(open)}>
+        <form noValidate onSubmit={(event) => {
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <Row>
+                <Col xs={6}>
+                    <TextInput w={"100%"} placeholder={"Firstname"}
+                               left={<IconUser size={16}/>} leftType={"icon"}
+                               {...inputs.getInputProps("firstname")}/>
+                </Col>
+                <Col xs={6}>
+                    <TextInput w={"100%"} placeholder={"Lastname"}
+                               left={<IconUser size={16}/>} leftType={"icon"}
+                               {...inputs.getInputProps("lastname")}/>
+                </Col>
+            </Row>
+            <Spacing spacing={"md"}/>
+            <EmailInput w={"100%"} placeholder={"Email"}
+                        left={<IconMail size={16}/>} leftType={"icon"}
+                        {...inputs.getInputProps("email")}/>
+            <Spacing spacing={"md"}/>
+            <TextInput w={"100%"} placeholder={"Username"}
+                       left={<IconAt size={16}/>} leftType={"icon"}
+                       {...inputs.getInputProps("username")}/>
+            <Spacing spacing={"md"}/>
+            <PasswordInput w={"100%"} placeholder={"Password"}
+                           left={<IconLock size={16}/>} leftType={"icon"}
+                           onChange={() => validate("password")}
+                           {...inputs.getInputProps("password")}/>
+            <Spacing spacing={"md"}/>
+            <PasswordInput w={"100%"} placeholder={"Repeat password"}
+                           left={<IconLock size={16}/>} leftType={"icon"}
+                           onChange={() => validate("repeatPassword")}
+                           {...inputs.getInputProps("repeatPassword")}/>
+            <Spacing spacing={"md"}/>
+            <Card color={"tertiary"}>
+                <CardSection border>
+                    <Flex justify={"space-between"} align={"center"}>
+                        <Flex style={{gap: ".35rem", flexDirection: "column"}}>
+                            <Text size={"md"} hierarchy={"primary"}>Admin</Text>
+                            <Text size={"md"} hierarchy={"tertiary"}>Grant this user administrator
+                                privileges.</Text>
+                        </Flex>
+                        <SwitchInput w={"40px"} {...inputs.getInputProps("admin")}/>
                     </Flex>
-                    <SwitchInput w={"40px"} {...inputs.getInputProps("admin")}/>
-                </Flex>
-            </CardSection>
-        </Card>
-        <Spacing spacing={"xl"}/>
-        <Button type={"submit"} color={"success"} w={"100%"}>
-            <Text>
-                Create new user
-            </Text>
-        </Button>
+                </CardSection>
+            </Card>
+            <Spacing spacing={"xl"}/>
+            <Button type={"submit"} color={"success"} w={"100%"}>
+                <Text>
+                    Create new user
+                </Text>
+            </Button>
+        </form>
     </InputDialog>
 }

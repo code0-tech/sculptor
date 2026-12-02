@@ -43,21 +43,27 @@ export const OrganizationCreateDialogComponent: React.FC<OrganizationCreateDialo
     })
 
     return <InputDialog
-        onSubmit={validate}
         title={"Create new organization"}
         description={"Organizations are helpful if managing a group of users and plenty of projects."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        <TextInput data-qa-selector={"dashboard-organization-create-name"}
-                   required
-                   w={"100%"}
-                   title={"Name"}
-                   description={"Provide a simple organization name"}
-                   placeholder={"E.g. CodeZero"}
-                   {...inputs.getInputProps("name")}/>
-        <Spacing spacing={"xl"}/>
-        <Button w={"100%"} data-qa-selector={"dashboard-organization-create-send"} type={"submit"} color={"success"}>
-            Create organization
-        </Button>
+        <form noValidate onSubmit={(event) => {
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <TextInput data-qa-selector={"dashboard-organization-create-name"}
+                       required
+                       w={"100%"}
+                       title={"Name"}
+                       description={"Provide a simple organization name"}
+                       placeholder={"E.g. CodeZero"}
+                       {...inputs.getInputProps("name")}/>
+            <Spacing spacing={"xl"}/>
+            <Button w={"100%"} data-qa-selector={"dashboard-organization-create-send"} type={"submit"} color={"success"}>
+                Create organization
+            </Button>
+        </form>
     </InputDialog>
 }

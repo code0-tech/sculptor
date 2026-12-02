@@ -66,23 +66,25 @@ export const MemberAddDialogComponent: React.FC<MemberAddDialogComponentProps> =
         }
     })
 
-    const submitMembers = React.useCallback(() => {
-        setSubmitted(true)
-        validate()
-    }, [validate])
-
     return <InputDialog
-        onSubmit={submitMembers}
         title={"Add new members"}
         description={"Add users to this workspace as members. They gain access based on the roles you assign to them."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        <UserInputComponent title={"Users"}
-                            description={"Select the users you want to add as members"}
-                            filter={filteredUsers}
-                            onChange={() => submitted && validate("users")}
-                            {...inputs.getInputProps("users")}/>
-        <Spacing spacing={"xl"}/>
-        <Button type={"submit"} color={"success"} w={"100%"}>Add members</Button>
+        <form noValidate onSubmit={(event) => {
+            setSubmitted(true)
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <UserInputComponent title={"Users"}
+                                description={"Select the users you want to add as members"}
+                                filter={filteredUsers}
+                                onChange={() => submitted && validate("users")}
+                                {...inputs.getInputProps("users")}/>
+            <Spacing spacing={"xl"}/>
+            <Button type={"submit"} color={"success"} w={"100%"}>Add members</Button>
+        </form>
     </InputDialog>
 }
