@@ -600,7 +600,8 @@ export const FlowCreateDialogComponent: React.FC<FlowCreateDialogComponentProps>
                         description={"You can choose a name here and only use alphanumeric names."}
                         title={"Name of the flow"}
                         {...inputs.getInputProps("name")}
-                        onChange={() => validate("name")}/>
+                        onChange={() => validate("name")}
+                        onSubmit={() => validate()}/>
                     {templateAdjustments.map(adjustment => <>
                         <Spacing spacing={"xs"}/>
                         <Text hierarchy={"tertiary"} size={"sm"}>
