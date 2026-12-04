@@ -156,131 +156,138 @@ export const ModuleConfigurationDialogComponent: React.FC<ModuleConfigurationDia
                         onOpenChange={(open) => onOpenChange?.(open)}
                         title={`${module?.names?.[0]?.content ?? "3-party"} Integration configuration`}
                         description={"Configure how this integration behaves within your project. Settings are applied per runtime and take effect for every flow that relies on it."}>
-        <Flex justify={"space-between"} align={"center"}>
-            <Text size={"lg"} hierarchy={"primary"} display={"block"}>
-                {module?.names?.[0]?.content ?? "Integration"}
-            </Text>
-            <ButtonGroup>
-                <Select key={runtime?.id}
-                        value={runtime?.id as string}
-                        onValueChange={(value) => {
-                            const lRuntime = runtimes.find(r => r.id === value)
-                            const lModule = lRuntime?.modules?.nodes?.find(m => m?.identifier === module?.identifier)
-                            const number = lModule?.id?.match(/RuntimeModule\/(\d+)$/)?.[1]
-                            router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/module/${number}`)
-                        }}>
-                    <SelectTrigger asChild>
-                        <Button variant={"none"} paddingSize={"xxs"}>
-                            <SelectValue placeholder={"Select runtime"}/>
-                            <IconChevronDown size={13}/>
-                        </Button>
-                    </SelectTrigger>
-                    <SelectPortal>
-                        <SelectContent side={"top"} sideOffset={8} position={"popper"}>
-                            <SelectViewport>
+        <form noValidate onSubmit={(event) => {
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <Flex justify={"space-between"} align={"center"}>
+                <Text size={"lg"} hierarchy={"primary"} display={"block"}>
+                    {module?.names?.[0]?.content ?? "Integration"}
+                </Text>
+                <ButtonGroup>
+                    <Select key={runtime?.id}
+                            value={runtime?.id as string}
+                            onValueChange={(value) => {
+                                const lRuntime = runtimes.find(r => r.id === value)
+                                const lModule = lRuntime?.modules?.nodes?.find(m => m?.identifier === module?.identifier)
+                                const number = lModule?.id?.match(/RuntimeModule\/(\d+)$/)?.[1]
+                                router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/module/${number}`)
+                            }}>
+                        <SelectTrigger asChild>
+                            <Button variant={"none"} paddingSize={"xxs"}>
+                                <SelectValue placeholder={"Select runtime"}/>
+                                <IconChevronDown size={13}/>
+                            </Button>
+                        </SelectTrigger>
+                        <SelectPortal>
+                            <SelectContent side={"top"} sideOffset={8} position={"popper"}>
+                                <SelectViewport>
+                                    {
+                                        selectableRuntimes.map(runtime => {
+                                            return <SelectItem value={runtime.id!}>
+                                                <SelectItemText>
+                                                    <Flex align={"center"} style={{gap: "0.35rem"}}>
+                                                        <Avatar size={13}
+                                                                color={hashToColor(runtime.name!, 0, 180)}
+                                                                identifier={runtime.name!}/>
+                                                        <Text>
+                                                            {runtime.name}
+                                                        </Text>
+                                                        {runtime.id === project?.primaryRuntime?.id &&
+                                                            <IconBadgeFilled size={13}/>}
+                                                    </Flex>
+                                                </SelectItemText>
+                                            </SelectItem>
+                                        })
+                                    }
+                                </SelectViewport>
+                            </SelectContent>
+                        </SelectPortal>
+                    </Select>
+                    <Menu key={`${runtime?.id}-menu`}>
+                        <MenuTrigger asChild>
+                            <Button variant={"none"} paddingSize={"xxs"}>
+                                Copy to runtime
+                                <IconChevronDown size={13}/>
+                            </Button>
+                        </MenuTrigger>
+                        <MenuPortal>
+                            <MenuContent side={"top"} sideOffset={8}>
                                 {
-                                    selectableRuntimes.map(runtime => {
-                                        return <SelectItem value={runtime.id!}>
-                                            <SelectItemText>
-                                                <Flex align={"center"} style={{gap: "0.35rem"}}>
-                                                    <Avatar size={13}
-                                                            color={hashToColor(runtime.name!, 0, 180)}
-                                                            identifier={runtime.name!}/>
-                                                    <Text>
-                                                        {runtime.name}
-                                                    </Text>
-                                                    {runtime.id === project?.primaryRuntime?.id &&
-                                                        <IconBadgeFilled size={13}/>}
-                                                </Flex>
-                                            </SelectItemText>
-                                        </SelectItem>
+                                    selectableRuntimes.map(pRuntime => {
+                                        return <MenuItem onSelect={() => {
+                                            const lRuntime = runtimes.find(r => r.id === pRuntime.id)
+                                            const lModule = lRuntime?.modules?.nodes?.find(m => m?.identifier === module?.identifier)
+
+                                            const lNamespaceProjectRuntimeAssignment1: NamespaceProjectRuntimeAssignment | undefined = project?.runtimeAssignments?.nodes?.find(rA => rA?.runtime?.id == runtime?.id)!
+                                            const lNamespaceProjectRuntimeAssignment2: NamespaceProjectRuntimeAssignment | undefined = project?.runtimeAssignments?.nodes?.find(rA => rA?.runtime?.id == lRuntime?.id)!
+
+                                            const lModuleConfigurations: Array<ModuleConfigurationInput> = lNamespaceProjectRuntimeAssignment2?.moduleConfigurations?.nodes?.map((config, index) => {
+                                                return {
+                                                    moduleConfigurationDefinitionId: config?.definition?.id!,
+                                                    value: lNamespaceProjectRuntimeAssignment1?.moduleConfigurations?.nodes?.[index]?.value
+                                                }
+                                            }) ?? []
+
+
+                                            projectService.projectModuleConfigurationUpdate({
+                                                namespaceProjectRuntimeAssignmentId: lNamespaceProjectRuntimeAssignment2?.id!,
+                                                moduleConfigurations: lModuleConfigurations
+                                            }).then(payload => {
+                                                if ((payload?.errors?.length ?? 0) <= 0) {
+                                                    toast({title: "Copied and saved configuration", color: "success"})
+                                                }
+                                            })
+
+                                            const number = lModule?.id?.match(/RuntimeModule\/(\d+)$/)?.[1]
+                                            router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/module/${number}`)
+                                        }}>
+                                            <Flex align={"center"} style={{gap: "0.35rem"}}>
+                                                <Avatar size={13}
+                                                        color={hashToColor(pRuntime.name!, 0, 180)}
+                                                        identifier={pRuntime.name!}/>
+                                                <Text>
+                                                    {pRuntime.name}
+                                                </Text>
+                                                {pRuntime.id === project?.primaryRuntime?.id &&
+                                                    <IconBadgeFilled size={13}/>}
+                                            </Flex>
+                                        </MenuItem>
                                     })
                                 }
-                            </SelectViewport>
-                        </SelectContent>
-                    </SelectPortal>
-                </Select>
-                <Menu key={`${runtime?.id}-menu`}>
-                    <MenuTrigger asChild>
-                        <Button variant={"none"} paddingSize={"xxs"}>
-                            Copy to runtime
-                            <IconChevronDown size={13}/>
-                        </Button>
-                    </MenuTrigger>
-                    <MenuPortal>
-                        <MenuContent side={"top"} sideOffset={8}>
-                            {
-                                selectableRuntimes.map(pRuntime => {
-                                    return <MenuItem onSelect={() => {
-                                        const lRuntime = runtimes.find(r => r.id === pRuntime.id)
-                                        const lModule = lRuntime?.modules?.nodes?.find(m => m?.identifier === module?.identifier)
+                            </MenuContent>
+                        </MenuPortal>
+                    </Menu>
+                    <Button type={"submit"} variant={"none"} color={"success"} paddingSize={"xxs"}>
+                        Save
+                    </Button>
+                </ButtonGroup>
+            </Flex>
+            <Spacing key={"actions-spacing"} spacing={"xl"}/>
+            <Text key={"about"} size={"md"} hierarchy={"tertiary"}>
+                {module?.descriptions?.[0]?.content ?? "Configure how this integration behaves within your project. Settings are applied per runtime and take effect for every flow that relies on it."}
+            </Text>
+            <Spacing key={"about-spacing"} spacing={"xl"}/>
+            <div key={"configurations"}>
+                {
+                    module?.configurationDefinitions?.nodes?.map((moduleConfiguration, index) => {
 
-                                        const lNamespaceProjectRuntimeAssignment1: NamespaceProjectRuntimeAssignment | undefined = project?.runtimeAssignments?.nodes?.find(rA => rA?.runtime?.id == runtime?.id)!
-                                        const lNamespaceProjectRuntimeAssignment2: NamespaceProjectRuntimeAssignment | undefined = project?.runtimeAssignments?.nodes?.find(rA => rA?.runtime?.id == lRuntime?.id)!
+                        if (!moduleConfiguration) return null
+                        if (!moduleConfigurationSchemas[index]) return null
 
-                                        const lModuleConfigurations: Array<ModuleConfigurationInput> = lNamespaceProjectRuntimeAssignment2?.moduleConfigurations?.nodes?.map((config, index) => {
-                                            return {
-                                                moduleConfigurationDefinitionId: config?.definition?.id!,
-                                                value: lNamespaceProjectRuntimeAssignment1?.moduleConfigurations?.nodes?.[index]?.value
-                                            }
-                                        }) ?? []
-
-
-                                        projectService.projectModuleConfigurationUpdate({
-                                            namespaceProjectRuntimeAssignmentId: lNamespaceProjectRuntimeAssignment2?.id!,
-                                            moduleConfigurations: lModuleConfigurations
-                                        }).then(payload => {
-                                            if ((payload?.errors?.length ?? 0) <= 0) {
-                                                toast({title: "Copied and saved configuration", color: "success"})
-                                            }
-                                        })
-
-                                        const number = lModule?.id?.match(/RuntimeModule\/(\d+)$/)?.[1]
-                                        router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/module/${number}`)
-                                    }}>
-                                        <Flex align={"center"} style={{gap: "0.35rem"}}>
-                                            <Avatar size={13}
-                                                    color={hashToColor(pRuntime.name!, 0, 180)}
-                                                    identifier={pRuntime.name!}/>
-                                            <Text>
-                                                {pRuntime.name}
-                                            </Text>
-                                            {pRuntime.id === project?.primaryRuntime?.id &&
-                                                <IconBadgeFilled size={13}/>}
-                                        </Flex>
-                                    </MenuItem>
-                                })
-                            }
-                        </MenuContent>
-                    </MenuPortal>
-                </Menu>
-                <Button variant={"none"} color={"success"} onClick={validate} paddingSize={"xxs"}>
-                    Save
-                </Button>
-            </ButtonGroup>
-        </Flex>
-        <Spacing key={"actions-spacing"} spacing={"xl"}/>
-        <Text key={"about"} size={"md"} hierarchy={"tertiary"}>
-            {module?.descriptions?.[0]?.content ?? "Configure how this integration behaves within your project. Settings are applied per runtime and take effect for every flow that relies on it."}
-        </Text>
-        <Spacing key={"about-spacing"} spacing={"xl"}/>
-        <div key={"configurations"}>
-            {
-                module?.configurationDefinitions?.nodes?.map((moduleConfiguration, index) => {
-
-                    if (!moduleConfiguration) return null
-                    if (!moduleConfigurationSchemas[index]) return null
-
-                    return <div key={moduleConfiguration.id}>
-                        <DataTypeInputComponent description={moduleConfiguration.descriptions?.[0]?.content}
-                                                title={moduleConfiguration.names?.[0]?.content}
-                                                schema={moduleConfigurationSchemas[index]!}
-                                                clearable
-                                                {...inputs.getInputProps(moduleConfiguration.id!)}/>
-                        <Spacing spacing={"xl"}/>
-                    </div>
-                })
-            }
-        </div>
+                        return <div key={moduleConfiguration.id}>
+                            <DataTypeInputComponent description={moduleConfiguration.descriptions?.[0]?.content}
+                                                    title={moduleConfiguration.names?.[0]?.content}
+                                                    schema={moduleConfigurationSchemas[index]!}
+                                                    clearable
+                                                    {...inputs.getInputProps(moduleConfiguration.id!)}/>
+                            <Spacing spacing={"xl"}/>
+                        </div>
+                    })
+                }
+            </div>
+        </form>
     </InputDialog>
 }

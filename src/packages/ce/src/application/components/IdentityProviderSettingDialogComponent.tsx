@@ -203,86 +203,93 @@ export const IdentityProviderSettingDialogComponent: React.FC<IdentityProviderSe
         description={"Provide the OAuth / OpenID Connect credentials issued by your provider so users can log in and register with it."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        <InputLabel>Provider type</InputLabel>
-        <InputDescription>The kind of identity provider to connect.</InputDescription>
-        <SelectInput value={type} onValueChange={(value) => setType(value as ProviderTypeValue)}>
-            <SelectTrigger asChild>
-                <Flex justify={"space-between"} align={"center"} px={0.7} py={0.7}>
-                    <Text hierarchy={"secondary"}>
-                        <SelectValue placeholder={"Select a type"}/>
-                    </Text>
-                    <IconChevronDown size={13}/>
-                </Flex>
-            </SelectTrigger>
-            <SelectPortal>
-                <SelectContent side={"bottom"} sideOffset={8} position={"popper"}>
-                    <SelectViewport>
-                        {PROVIDER_TYPES.map(t => (
-                            <SelectItem value={t.value} key={t.value}>
-                                <SelectItemText>
-                                    <Flex align={"center"} style={{gap: ".5rem"}}>
-                                        {t.icon}
-                                        <Text>{t.label}</Text>
-                                    </Flex>
-                                </SelectItemText>
-                            </SelectItem>
-                        ))}
-                    </SelectViewport>
-                </SelectContent>
-            </SelectPortal>
-        </SelectInput>
-        <Spacing spacing={"md"}/>
-        <TextInput required w={"100%"} title={"Provider name"}
-                   description={"A display name shown to users on the login screen."}
-                   placeholder={"E.g. Company SSO"}
-                   {...inputs.getInputProps("providerName")}/>
-        {type === "SAML" ? (
-            <>
-                <Spacing spacing={"md"}/>
-                <TextInput required w={"100%"} title={"Metadata URL"}
-                           description={"The SAML metadata URL provided by your identity provider."}
-                           placeholder={"https://provider.com/saml/metadata"}
-                           {...inputs.getInputProps("metadataUrl")}/>
-            </>
-        ) : (
-            <>
-                <Spacing spacing={"md"}/>
-                <TextInput required w={"100%"} title={"Client ID"}
-                           description={"The client ID issued by your identity provider."}
-                           {...inputs.getInputProps("clientId")}/>
-                <Spacing spacing={"md"}/>
-                <TextInput required w={"100%"} title={"Client secret"}
-                           description={"The client secret issued by your identity provider."}
-                           {...inputs.getInputProps("clientSecret")}/>
-                {type === "OIDC" && (
-                    <>
-                        <Spacing spacing={"md"}/>
-                        <TextInput required w={"100%"} title={"Authorization URL"}
-                                   description={"The provider endpoint used to start the OAuth flow."}
-                                   placeholder={"https://provider.com/oauth/authorize"}
-                                   {...inputs.getInputProps("authorizationUrl")}/>
-                        <Spacing spacing={"md"}/>
-                        <TextInput required w={"100%"} title={"Token URL"}
-                                   description={"The provider endpoint used to exchange the authorization code for tokens."}
-                                   placeholder={"https://provider.com/oauth/token"}
-                                   {...inputs.getInputProps("tokenUrl")}/>
-                        <Spacing spacing={"md"}/>
-                        <TextInput required w={"100%"} title={"User details URL"}
-                                   description={"The endpoint used to fetch the authenticated user's profile."}
-                                   placeholder={"https://provider.com/oauth/userinfo"}
-                                   {...inputs.getInputProps("userDetailsUrl")}/>
-                    </>
-                )}
-                <Spacing spacing={"md"}/>
-                <TextInput required w={"100%"} title={"Redirect URI"}
-                           description={"The callback URL users are returned to after authenticating."}
-                           placeholder={"https://sculptor.company.com/auth/callback"}
-                           {...inputs.getInputProps("redirectUri")}/>
-            </>
-        )}
-        <Spacing spacing={"xl"}/>
-        <Button color={"success"} w={"100%"} onClick={validate}>
-            {provider ? "Save changes" : "Add provider"}
-        </Button>
+        <form noValidate onSubmit={(event) => {
+            validate()
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <InputLabel>Provider type</InputLabel>
+            <InputDescription>The kind of identity provider to connect.</InputDescription>
+            <SelectInput value={type} onValueChange={(value) => setType(value as ProviderTypeValue)}>
+                <SelectTrigger asChild>
+                    <Flex justify={"space-between"} align={"center"} px={0.7} py={0.7}>
+                        <Text hierarchy={"secondary"}>
+                            <SelectValue placeholder={"Select a type"}/>
+                        </Text>
+                        <IconChevronDown size={13}/>
+                    </Flex>
+                </SelectTrigger>
+                <SelectPortal>
+                    <SelectContent side={"bottom"} sideOffset={8} position={"popper"}>
+                        <SelectViewport>
+                            {PROVIDER_TYPES.map(t => (
+                                <SelectItem value={t.value} key={t.value}>
+                                    <SelectItemText>
+                                        <Flex align={"center"} style={{gap: ".5rem"}}>
+                                            {t.icon}
+                                            <Text>{t.label}</Text>
+                                        </Flex>
+                                    </SelectItemText>
+                                </SelectItem>
+                            ))}
+                        </SelectViewport>
+                    </SelectContent>
+                </SelectPortal>
+            </SelectInput>
+            <Spacing spacing={"md"}/>
+            <TextInput required w={"100%"} title={"Provider name"}
+                       description={"A display name shown to users on the login screen."}
+                       placeholder={"E.g. Company SSO"}
+                       {...inputs.getInputProps("providerName")}/>
+            {type === "SAML" ? (
+                <>
+                    <Spacing spacing={"md"}/>
+                    <TextInput required w={"100%"} title={"Metadata URL"}
+                               description={"The SAML metadata URL provided by your identity provider."}
+                               placeholder={"https://provider.com/saml/metadata"}
+                               {...inputs.getInputProps("metadataUrl")}/>
+                </>
+            ) : (
+                <>
+                    <Spacing spacing={"md"}/>
+                    <TextInput required w={"100%"} title={"Client ID"}
+                               description={"The client ID issued by your identity provider."}
+                               {...inputs.getInputProps("clientId")}/>
+                    <Spacing spacing={"md"}/>
+                    <TextInput required w={"100%"} title={"Client secret"}
+                               description={"The client secret issued by your identity provider."}
+                               {...inputs.getInputProps("clientSecret")}/>
+                    {type === "OIDC" && (
+                        <>
+                            <Spacing spacing={"md"}/>
+                            <TextInput required w={"100%"} title={"Authorization URL"}
+                                       description={"The provider endpoint used to start the OAuth flow."}
+                                       placeholder={"https://provider.com/oauth/authorize"}
+                                       {...inputs.getInputProps("authorizationUrl")}/>
+                            <Spacing spacing={"md"}/>
+                            <TextInput required w={"100%"} title={"Token URL"}
+                                       description={"The provider endpoint used to exchange the authorization code for tokens."}
+                                       placeholder={"https://provider.com/oauth/token"}
+                                       {...inputs.getInputProps("tokenUrl")}/>
+                            <Spacing spacing={"md"}/>
+                            <TextInput required w={"100%"} title={"User details URL"}
+                                       description={"The endpoint used to fetch the authenticated user's profile."}
+                                       placeholder={"https://provider.com/oauth/userinfo"}
+                                       {...inputs.getInputProps("userDetailsUrl")}/>
+                        </>
+                    )}
+                    <Spacing spacing={"md"}/>
+                    <TextInput required w={"100%"} title={"Redirect URI"}
+                               description={"The callback URL users are returned to after authenticating."}
+                               placeholder={"https://sculptor.company.com/auth/callback"}
+                               {...inputs.getInputProps("redirectUri")}/>
+                </>
+            )}
+            <Spacing spacing={"xl"}/>
+            <Button type={"submit"} color={"success"} w={"100%"}>
+                {provider ? "Save changes" : "Add provider"}
+            </Button>
+        </form>
     </InputDialog>
 }

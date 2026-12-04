@@ -71,15 +71,20 @@ export const MemberAddDialogComponent: React.FC<MemberAddDialogComponentProps> =
         description={"Add users to this workspace as members. They gain access based on the roles you assign to them."}
         open={open}
         onOpenChange={(open) => onOpenChange?.(open)}>
-        <UserInputComponent title={"Users"}
-                            description={"Select the users you want to add as members"}
-                            filter={filteredUsers}
-                            onChange={() => submitted && validate("users")}
-                            {...inputs.getInputProps("users")}/>
-        <Spacing spacing={"xl"}/>
-        <Button color={"success"} w={"100%"} onClick={() => {
+        <form noValidate onSubmit={(event) => {
             setSubmitted(true)
             validate()
-        }}>Add members</Button>
+            event.preventDefault()
+            event.stopPropagation()
+            return false
+        }}>
+            <UserInputComponent title={"Users"}
+                                description={"Select the users you want to add as members"}
+                                filter={filteredUsers}
+                                onChange={() => submitted && validate("users")}
+                                {...inputs.getInputProps("users")}/>
+            <Spacing spacing={"xl"}/>
+            <Button type={"submit"} color={"success"} w={"100%"}>Add members</Button>
+        </form>
     </InputDialog>
 }

@@ -25,7 +25,7 @@ export interface InputDialogProps {
     onOpenChange?: (open: boolean) => void
     title?: string
     description?: string
-    children?: React.ReactElement[]
+    children?: React.ReactNode
 }
 
 export const InputDialog: React.FC<InputDialogProps> = (props) => {

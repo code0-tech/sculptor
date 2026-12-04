@@ -157,42 +157,49 @@ export const MfaProviderComponent: React.FC<{ children: React.ReactNode }> = ({c
                      description={"This action requires multi-factor authentication. Enter a code from your authenticator app or one of your backup codes to continue."}
                      open={state.open}
                      onOpenChange={onOpenChange}>
-            <Flex justify={"space-between"} align={"center"}>
-                <Text size={"lg"} hierarchy={"primary"} display={"block"}>
-                    Confirm it's you
+            <form noValidate onSubmit={(event) => {
+                if (!state.loading) validate()
+                event.preventDefault()
+                event.stopPropagation()
+                return false
+            }}>
+                <Flex justify={"space-between"} align={"center"}>
+                    <Text size={"lg"} hierarchy={"primary"} display={"block"}>
+                        Confirm it's you
+                    </Text>
+                    <SegmentedControl type={"single"}
+                                      value={type}
+                                      tabIndex={-1}
+                                      onValueChange={(next) => {
+                                          setType(next as MfaType)
+                                          inputs.getInputProps("code")?.formValidation?.setValue?.(null)
+                                      }}>
+                        <SegmentedControlItem tabIndex={-1} w={"100%"} value={"TOTP"}>
+                            <Text>Authenticator</Text>
+                        </SegmentedControlItem>
+                        <SegmentedControlItem tabIndex={-1} w={"100%"} value={"BACKUP_CODE"}>
+                            <Text>Backup code</Text>
+                        </SegmentedControlItem>
+                    </SegmentedControl>
+                </Flex>
+                <Spacing spacing={"xs"}/>
+                <Text size={"md"} hierarchy={"tertiary"}>
+                    This action requires multi-factor authentication. Enter a code from your authenticator app or one of
+                    your backup codes to continue.
                 </Text>
-                <SegmentedControl type={"single"}
-                                  value={type}
-                                  tabIndex={-1}
-                                  onValueChange={(next) => {
-                                      setType(next as MfaType)
-                                      inputs.getInputProps("code")?.formValidation?.setValue?.(null)
-                                  }}>
-                    <SegmentedControlItem tabIndex={-1} w={"100%"} value={"TOTP"}>
-                        <Text>Authenticator</Text>
-                    </SegmentedControlItem>
-                    <SegmentedControlItem tabIndex={-1} w={"100%"} value={"BACKUP_CODE"}>
-                        <Text>Backup code</Text>
-                    </SegmentedControlItem>
-                </SegmentedControl>
-            </Flex>
-            <Spacing spacing={"xs"}/>
-            <Text size={"md"} hierarchy={"tertiary"}>
-                This action requires multi-factor authentication. Enter a code from your authenticator app or one of
-                your backup codes to continue.
-            </Text>
-            <Spacing spacing={"md"}/>
-            <MfaInputComponent key={requestId}
-                               type={type as MfaType}
-                               autoFocus={true}
-                               disabled={state.loading}
-                               onComplete={() => validate()}
-                               {...inputs.getInputProps("code")}/>
-            {state.error ? <InputMessage>{state.error}</InputMessage> : <></>}
-            <Spacing spacing={"md"}/>
-            <Button disabled={state.loading} color={"success"} w={"100%"} onClick={() => validate()}>
-                {state.loading ? "Verifying..." : "Confirm"}
-            </Button>
+                <Spacing spacing={"md"}/>
+                <MfaInputComponent key={requestId}
+                                   type={type as MfaType}
+                                   autoFocus={true}
+                                   disabled={state.loading}
+                                   onComplete={() => validate()}
+                                   {...inputs.getInputProps("code")}/>
+                {state.error ? <InputMessage>{state.error}</InputMessage> : <></>}
+                <Spacing spacing={"md"}/>
+                <Button type={"submit"} disabled={state.loading} color={"success"} w={"100%"}>
+                    {state.loading ? "Verifying..." : "Confirm"}
+                </Button>
+            </form>
         </InputDialog>
     </MfaContext.Provider>
 }
