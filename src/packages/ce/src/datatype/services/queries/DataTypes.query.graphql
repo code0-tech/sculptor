@@ -11,7 +11,9 @@ query DataTypes (
     $afterRule: String
 ) {
     namespace(id: $namespaceId) {
+        id
         project(id: $projectId) {
+            id
             primaryRuntime {
                 modules(first: $firstModule, after: $afterModule) {
                     __typename

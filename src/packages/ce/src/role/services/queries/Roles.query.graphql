@@ -10,6 +10,7 @@ query Roles (
 
 ) {
     namespace(id: $namespaceId) {
+        id
         roles (first: $firstRole, after: $afterRole) {
             count
             nodes {

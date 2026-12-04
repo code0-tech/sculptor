@@ -18,7 +18,9 @@ query Flows (
     $afterNodeResult: String
 ) {
     namespace(id: $namespaceId) {
+        id
         project(id: $projectId) {
+            id
             flow (id: $flowId) {
                 ...Flow
             }

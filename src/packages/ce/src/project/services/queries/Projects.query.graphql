@@ -8,6 +8,7 @@ query Projects (
 
 ) {
     namespace(id: $namespaceId) {
+        id
         projects (first: $firstProject, after: $afterProject) {
             __typename
             count
