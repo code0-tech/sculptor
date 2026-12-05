@@ -13,7 +13,9 @@ query Modules (
     $afterDefinition: String
 ) {
     namespace(id: $namespaceId) {
+        id
         project(id: $projectId) {
+            id
             runtimes(first: $firstRuntime, after: $afterRuntime) {
                 __typename
                 count
