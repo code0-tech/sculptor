@@ -4,11 +4,14 @@ import React from "react";
 import {Button, EmailInput, emailValidation, Text, useForm, useService} from "@code0-tech/pictor";
 import {UserService} from "@edition/user/services/User.service";
 import Link from "next/link";
-import {useRouter, useSearchParams} from "next/navigation";
+import {useRouter} from "next/navigation";
+import {useUserCaptcha} from "@edition/user/hooks/User.captcha.hook";
+import {UserCaptchaComponent} from "@edition/user/components/UserCaptchaComponent";
 
 export const UserForgotPasswordPage: React.FC = () => {
     
     const userService = useService(UserService)
+    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
     const [loading, startTransition] = React.useTransition()
     const router = useRouter()
 
@@ -25,11 +28,13 @@ export const UserForgotPasswordPage: React.FC = () => {
             }
         },
         onSubmit: (values) => {
-            if (!values.email) return
+            if (!values.email || captchaPending) return
             startTransition(async () => {
                 await userService.usersPasswordResetRequest({
                     email: (values.email as unknown as string),
+                    captcha,
                 }).then(payload => {
+                    resetCaptcha()
                     if ((payload?.errors?.length ?? 0) <= 0) {
                         router.push("/password/reset?passwordReset=true")
                     }
@@ -47,7 +52,9 @@ export const UserForgotPasswordPage: React.FC = () => {
         </Text>
         <EmailInput data-qa-selector={"auth-password-email"} placeholder={"Email"} {...inputs.getInputProps("email")}/>
         <div style={{marginBottom: "1.3rem"}}/>
-        <Button data-qa-selector={"auth-password-send"} color={"info"} w={"100%"} mb={1.3} onClick={validate}>
+        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+        <Button data-qa-selector={"auth-password-send"} color={"info"} w={"100%"} mb={1.3}
+                disabled={loading || captchaPending} onClick={validate}>
             Send reset token
         </Button>
         <Text display={"flex"} hierarchy={"tertiary"} size={"md"}>
