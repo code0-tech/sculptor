@@ -43,6 +43,9 @@
       ],
       "@core/*": [
         "./src/packages/core/src/*"
+      ],
+      "@test/*": [
+        "./test/*"
       ]
     }
   },
