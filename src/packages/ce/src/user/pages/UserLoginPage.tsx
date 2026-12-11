@@ -23,6 +23,8 @@ import {MfaInputComponent} from "@edition/user/components/MfaInputComponent";
 import {IdentityProviderBasic, MfaType} from "@code0-tech/sagittarius-graphql-types";
 import {IdentityProviderButtonsComponent} from "@edition/user/components/IdentityProviderButtonsComponent";
 import {ApplicationService} from "@edition/application/services/Application.service";
+import {useUserCaptcha} from "@edition/user/hooks/User.captcha.hook";
+import {UserCaptchaComponent} from "@edition/user/components/UserCaptchaComponent";
 
 export const UserLoginPage: React.FC = () => {
 
@@ -31,6 +33,7 @@ export const UserLoginPage: React.FC = () => {
     const applicationService = useService(ApplicationService)
     const applicationStore = useStore(ApplicationService)
     const router = useRouter()
+    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
 
     const [loading, startTransition] = React.useTransition()
     const [_, setFailedAttempts] = React.useState(0)
@@ -63,10 +66,7 @@ export const UserLoginPage: React.FC = () => {
         }
     }, [needsMfa, mfaType])
 
-    const initialValues = React.useMemo(
-        () => ({email: null, password: null, mfa: null}),
-        []
-    )
+    const initialValues = React.useMemo(() => ({email: null, password: null, mfa: null}), [])
 
     const [inputs, validate] = useForm<{
         email: null
@@ -90,6 +90,7 @@ export const UserLoginPage: React.FC = () => {
             }
         },
         onSubmit: (values) => {
+            if (captchaPending) return
             if (isInTimeout) {
                 toast({
                     title: "Too many failed attempts. Please try again in 5 seconds.",
@@ -102,8 +103,10 @@ export const UserLoginPage: React.FC = () => {
                 const payload = await userService.usersLogin({
                     email: values.email!,
                     password: values.password!,
+                    captcha,
                     ...(values.mfa ? {mfa: {type: mfaType as MfaType, value: values.mfa}} : {})
                 })
+                resetCaptcha()
                 if (!values.mfa && (!!payload?.errors?.some(error => error?.errorCode === "MFA_REQUIRED" || error?.errorCode === "MFA_FAILED"))) {
                     setNeedsMfa(true)
                     return
@@ -167,7 +170,8 @@ export const UserLoginPage: React.FC = () => {
                                }}
                                {...inputs.getInputProps("mfa")}/>
             <Spacing spacing={"md"}/>
-            <Button disabled={loading} color={"success"} w={"100%"} onClick={() => validate()}>
+            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+            <Button disabled={loading || captchaPending} color={"success"} w={"100%"} onClick={() => validate()}>
                 {loading ? "Verifying..." : "Verify & Login"}
             </Button>
             <Text display={"block"} hierarchy={"tertiary"} size={"md"} mt={1.3}
@@ -206,7 +210,8 @@ export const UserLoginPage: React.FC = () => {
             <PasswordInput data-qa-selector={"auth-login-password"} placeholder={"Password"}
                            {...inputs.getInputProps("password")}/>
             <Spacing spacing={"xl"}/>
-            <Button disabled={loading} type={"submit"} data-qa-selector={"auth-login-send"} color={"success"}
+            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+            <Button disabled={loading || captchaPending} type={"submit"} data-qa-selector={"auth-login-send"} color={"success"}
                     w={"100%"}>
                 {loading ? "Loading..." : "Login"}
             </Button>
@@ -242,5 +247,4 @@ export const UserLoginPage: React.FC = () => {
             </Link>
         </Text>
     </div>
-
 }

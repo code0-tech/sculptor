@@ -24,6 +24,8 @@ import {UserLegalConsentCheckboxComponent} from "@edition/user/components/UserLe
 import {ApplicationService} from "@edition/application/services/Application.service";
 import {IdentityProviderBasic} from "@code0-tech/sagittarius-graphql-types";
 import {useOnboardingStore} from "@edition/onboarding/hooks/Onboarding.state.hook";
+import {useUserCaptcha} from "@edition/user/hooks/User.captcha.hook";
+import {UserCaptchaComponent} from "@edition/user/components/UserCaptchaComponent";
 
 export const UserRegistrationPage: React.FC = () => {
 
@@ -32,6 +34,7 @@ export const UserRegistrationPage: React.FC = () => {
     const applicationStore = useStore(ApplicationService)
     const router = useRouter()
     const startOnboarding = useOnboardingStore(state => state.start)
+    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
     const [loading, startTransition] = React.useTransition()
 
     const legalConsentRequired = React.useMemo(
@@ -80,14 +83,16 @@ export const UserRegistrationPage: React.FC = () => {
             }
         },
         onSubmit: (values) => {
-            if (!values.email || !values.username || !values.password || !values.repeatPassword) return
+            if (!values.email || !values.username || !values.password || !values.repeatPassword || captchaPending) return
             startTransition(async () => {
                 await userService.usersRegister({
                     passwordRepeat: (values.repeatPassword as unknown as string),
                     password: (values.password as unknown as string),
                     email: (values.email as unknown as string),
                     username: (values.username as unknown as string),
+                    captcha,
                 }).then(payload => {
+                    resetCaptcha()
                     if (payload?.userSession) {
                         setUserSession(payload.userSession)
                         startOnboarding()
@@ -130,7 +135,9 @@ export const UserRegistrationPage: React.FC = () => {
                 <div style={{marginBottom: "1.3rem"}}/>
             </>
         ) : null}
-        <Button data-qa-selector={"auth-register-send"} color={"info"} w={"100%"} mb={1.3} onClick={validate}>
+        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+        <Button data-qa-selector={"auth-register-send"} color={"info"} w={"100%"} mb={1.3}
+                disabled={loading || captchaPending} onClick={validate}>
             Sign up
         </Button>
         {
