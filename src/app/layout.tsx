@@ -61,6 +61,7 @@ const ErrorCodeDescription: Record<string, string> = {
     IDENTITY_VALIDATION_FAILED: "Identity validation failed",
     INCONSISTENT_NAMESPACE: "Inconsistent workspace",
     INVALID_ATTACHMENT: "Invalid attachment",
+    INVALID_CURRENT_PASSWORD: "Wrong current password",
     INVALID_DATA_TYPE: "Invalid data type",
     INVALID_DATA_TYPE_LINK: "Invalid type link",
     INVALID_EXECUTION_RESULT: "Invalid execution result",

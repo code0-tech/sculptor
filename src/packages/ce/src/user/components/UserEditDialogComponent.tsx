@@ -82,6 +82,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
         readme: user?.readme ?? null,
         admin: user?.admin ?? false,
         blocked: user?.blocked ?? false,
+        currentPassword: null,
         password: null,
         repeatPassword: null,
     }), [user])
@@ -94,6 +95,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
         readme: string | null,
         admin: boolean | null,
         blocked: boolean | null,
+        currentPassword: string | null,
         password: string | null,
         repeatPassword: string | null,
     }>({
@@ -107,6 +109,11 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
             },
             username: (value) => {
                 if (!value) return "Username is required"
+                return null
+            },
+            currentPassword: (value, values) => {
+                if (!isSelf || !values?.password) return null
+                if (!value) return "Current password is required"
                 return null
             },
             password: (value) => {
@@ -138,6 +145,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                 payload.password = values.password
                 payload.passwordRepeat = values.repeatPassword
             }
+            if (values.password && isSelf) payload.currentPassword = values.currentPassword
 
             // nothing but the userId changed, so there is nothing to update
             if (Object.keys(payload).length <= 1) {
@@ -272,6 +280,15 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                                           Update the password used to sign in to @{user?.username ?? ""}.
                                       </Text>
                                       <Spacing spacing={"md"}/>
+                                      {isSelf ? <>
+                                          <PasswordInput w={"100%"} placeholder={"Current password"}
+                                                         title={"Current password"}
+                                                         description={"Confirm your current password to set a new one."}
+                                                         left={<IconLock size={16}/>} leftType={"icon"}
+                                                         onChange={() => validate("currentPassword")}
+                                                         {...inputs.getInputProps("currentPassword")}/>
+                                          <Spacing spacing={"md"}/>
+                                      </> : null}
                                       <PasswordInput w={"100%"} placeholder={"New password"}
                                                      title={"New password"}
                                                      description={"Set a new password for the user. Leave blank to keep the current one."}
