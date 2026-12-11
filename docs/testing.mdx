@@ -1,0 +1,139 @@
+---
+title: Testing
+description: How the frontend is tested and how GraphQL is mocked
+---
+
+Sculptor has two kinds of tests:
+
+| Kind | Tool | Where | Command |
+| --- | --- | --- | --- |
+| Unit and component tests | [Vitest](https://vitest.dev) with [Testing Library](https://testing-library.com/docs/react-testing-library/intro) in jsdom | `*.test.ts(x)` next to the file under test | `npm test` |
+| End-to-end tests | [Playwright](https://playwright.dev) against the production build | `test/e2e/*.spec.ts` | `npm run test:e2e` |
+
+Both run on every merge request in the `test` stage of `.gitlab-ci.yml`.
+
+## Unit and component tests
+
+```bash
+npm test             # run once
+npm run test:watch   # rerun on change
+EDITION=ee npm test  # resolve @edition/* against the enterprise edition
+```
+
+Put a test next to the file it covers and name it after it, for example
+`src/packages/core/src/util/redirect.test.ts`. `vitest.config.mts` mirrors the
+Turbopack setup from `next.config.ts`: the `@core`, `@edition` and `@` aliases
+work, `@edition/*` falls back from cloud to ee to ce like `edition.mjs`, and
+`.graphql` files import as parsed documents including `#import`ed fragments.
+
+`test/setup.ts` runs before every test file. It adds the
+[jest-dom matchers](https://github.com/testing-library/jest-dom) such as
+`toBeInTheDocument`, stubs `next/navigation` (`useRouter()` always returns the
+same object, so `expect(useRouter().push).toHaveBeenCalledWith("/")` works) and
+clears the stores of `usePersistentReactiveArrayService` after each test.
+
+### Rendering components
+
+Use `renderWithProviders` from `@test/utils/renderWithProviders` instead of
+Testing Library's `render`. It wraps the component in an Apollo
+`MockedProvider` and returns a `user` from
+[user-event](https://testing-library.com/docs/user-event/intro) for clicks and
+typing:
+
+```tsx
+import {screen} from "@testing-library/react";
+import applicationQuery from "@edition/application/services/queries/Application.query.graphql";
+import {NotFoundPage} from "@edition/error/pages/NotFoundPage";
+import {renderWithProviders} from "@test/utils/renderWithProviders";
+
+const {user} = renderWithProviders(<NotFoundPage/>, {
+    mocks: [{
+        request: {query: applicationQuery},
+        result: {data: {application: {__typename: "Application", privacyUrl: "https://code0.tech/privacy" /* ... */}}},
+    }],
+})
+
+expect(await screen.findByRole("link", {name: "Privacy Policy"})).toBeInTheDocument()
+```
+
+Pass `wrapper` for providers the component needs on top of Apollo, such as a
+`ContextStoreProvider` with prepared services.
+
+Prefer queries by role, label or text, the way a user finds an element. Await
+`findBy*` for content that appears after a GraphQL response, and let pending
+queries finish before the test ends, otherwise Apollo reports
+"QueryManager stopped while query was in flight".
+
+Async Server Components cannot be rendered by Vitest. Cover them with an
+end-to-end test.
+
+### Mocking GraphQL in component tests
+
+Our services talk to Sagittarius through Apollo, so component tests answer
+requests with [Apollo `MockedProvider`](https://www.apollographql.com/docs/react/development-testing/testing)
+mocks:
+
+- `request.query` is the imported `.graphql` document, the same object the
+  service sends. Add `request.variables` when the service sends variables.
+- `result.data` must contain every field the query selects, with
+  `__typename`, or Apollo drops the response. Fields that the component does
+  not need can be `null`.
+- Each mock answers one request. Add `maxUsageCount` when a query runs more
+  than once.
+- A mock with `error` (network error) or `result.errors` (GraphQL errors) tests
+  failure paths.
+
+For pure functions, such as the files in `util` folders, call them directly
+without any provider.
+
+## End-to-end tests
+
+End-to-end tests run against `npm start`, so build first:
+
+```bash
+npm run build
+npx playwright install chromium webkit   # once, or after updating @playwright/test
+npm run test:e2e
+```
+
+Every test runs in Chromium and in WebKit (Safari). Run one browser with
+`npm run test:e2e -- --project=webkit`.
+
+Playwright starts the server itself on port 3100, or reuses one that already
+runs there. Set `E2E_BASE_URL` to test a server you started elsewhere.
+Elements can be found with `page.getByTestId("...")`, which reads our
+`data-qa-selector` attributes.
+
+### Mocking GraphQL in end-to-end tests
+
+The tests do not start Sagittarius. `mockGraphql` from `test/e2e/utils/graphql.ts`
+intercepts every request the browser sends to `/graphql` and answers it from a
+handler keyed by operation name, the name after `query` or `mutation` in the
+`.graphql` file:
+
+```ts
+const operations = await mockGraphql(page, {
+    Application: () => applicationResponse(),
+    login: (variables) => ({data: {usersLogin: {errors: [], userSession: null}}}),
+})
+```
+
+An operation without a handler gets a GraphQL error, so a missing mock shows up
+in the test instead of hanging. The returned array lists the operation names the
+app sent, for assertions such as `expect(operations).toContain("login")`.
+
+Only requests from the browser are intercepted. A page that queries GraphQL
+during server rendering needs a running backend or a mock server reachable
+through `SAGITTARIUS_GRAPHQL_URL`.
+
+## CI
+
+`.gitlab-ci.yml` has two jobs in the `test` stage:
+
+- `unit-test` runs `npm test` and reports results as JUnit.
+- `e2e-test` builds the community edition and runs `npm run test:e2e` in the
+  official Playwright image. On failure, `test-results/` holds a trace per test
+  that opens with `npx playwright show-trace`.
+
+The Playwright image tag must match the `@playwright/test` version in
+`package.json`. Renovate updates both in one merge request.

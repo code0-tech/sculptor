@@ -20,6 +20,10 @@
     {
       "matchPackageNames": ["@code0-tech/**"],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+      "groupName": "playwright"
     }
   ]
 }

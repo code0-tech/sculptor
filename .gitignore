@@ -46,3 +46,7 @@ next-env.d.ts
 schema.graphql
 
 /mock/**/*
+
+# playwright
+/test-results/
+/playwright-report/
