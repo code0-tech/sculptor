@@ -21,7 +21,8 @@ import {
     useStore
 } from "@code0-tech/pictor";
 import CardSection from "@code0-tech/pictor/dist/components/card/CardSection";
-import {IdentityProviderBasic, User, UsersUpdateInput} from "@code0-tech/sagittarius-graphql-types";
+import {IdentityProviderBasic, User} from "@code0-tech/sagittarius-graphql-types";
+import type {UserUpdateVariables} from "@ce-internal/user/services/User.service";
 import {UserService} from "@edition/user/services/User.service";
 import {useUserSession} from "@edition/user/hooks/User.session.hook";
 import {toast} from "@code0-tech/pictor/dist/components/toast/Toast";
@@ -131,7 +132,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
             if (!userId) return
             if (!values.email || !values.username) return
 
-            const payload: UsersUpdateInput = {userId: userId}
+            const payload: UserUpdateVariables = {userId: userId}
             if (values.email !== (user?.email ?? null)) payload.email = values.email
             if (values.username !== (user?.username ?? null)) payload.username = values.username
             if (values.firstname !== (user?.firstname ?? null)) payload.firstname = values.firstname
