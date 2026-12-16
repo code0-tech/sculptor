@@ -4,19 +4,18 @@ import React from "react";
 import {Button, EmailInput, emailValidation, Text, useForm, useService} from "@code0-tech/pictor";
 import {UserService} from "@edition/user/services/User.service";
 import Link from "next/link";
-import {useRouter, useSearchParams} from "next/navigation";
+import {useRouter} from "next/navigation";
 
 export const UserForgotPasswordPage: React.FC = () => {
     
     const userService = useService(UserService)
-    const [loading, startTransition] = React.useTransition()
+    const [, startTransition] = React.useTransition()
     const router = useRouter()
+    const initialValues = React.useMemo(() => ({email: null}), [])
 
     const [inputs, validate] = useForm({
         useInitialValidation: false,
-        initialValues: {
-            email: null,
-        },
+        initialValues,
         validate: {
             email: (value) => {
                 if (!value) return "Email is required"
