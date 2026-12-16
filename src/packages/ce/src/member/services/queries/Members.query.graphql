@@ -10,6 +10,7 @@ query Members (
 
 ) {
     namespace(id: $namespaceId) {
+        id
         members (first: $firstMember, after: $afterMember) {
             count
             nodes {

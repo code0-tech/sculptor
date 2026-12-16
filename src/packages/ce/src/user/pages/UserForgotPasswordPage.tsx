@@ -11,7 +11,16 @@ import {UserCaptchaComponent} from "@edition/user/components/UserCaptchaComponen
 export const UserForgotPasswordPage: React.FC = () => {
     
     const userService = useService(UserService)
-    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
+    const {
+        captchaProvider,
+        captchaResetKey,
+        captcha,
+        captchaPending,
+        captchaStatus,
+        setCaptchaToken,
+        resetCaptcha,
+        retryCaptchaLookup
+    } = useUserCaptcha()
     const [loading, startTransition] = React.useTransition()
     const router = useRouter()
 
@@ -52,7 +61,8 @@ export const UserForgotPasswordPage: React.FC = () => {
         </Text>
         <EmailInput data-qa-selector={"auth-password-email"} placeholder={"Email"} {...inputs.getInputProps("email")}/>
         <div style={{marginBottom: "1.3rem"}}/>
-        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}
+                              status={captchaStatus} onRetry={retryCaptchaLookup}/>
         <Button data-qa-selector={"auth-password-send"} color={"info"} w={"100%"} mb={1.3}
                 disabled={loading || captchaPending} onClick={validate}>
             Send reset token

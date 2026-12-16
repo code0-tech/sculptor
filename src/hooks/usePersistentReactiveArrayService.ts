@@ -26,6 +26,9 @@ declare global {
 }
 
 const registry = (): Registry => {
+    // On the server the registry would outlive a request (sharing data between users)
+    // and keep service instances of classes that HMR has already replaced.
+    if (typeof window === "undefined") return new Map();
     if (!globalThis.__sculptorPersistentReactiveServices) {
         globalThis.__sculptorPersistentReactiveServices = new Map();
     }

@@ -34,7 +34,16 @@ export const UserRegistrationPage: React.FC = () => {
     const applicationStore = useStore(ApplicationService)
     const router = useRouter()
     const startOnboarding = useOnboardingStore(state => state.start)
-    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
+    const {
+        captchaProvider,
+        captchaResetKey,
+        captcha,
+        captchaPending,
+        captchaStatus,
+        setCaptchaToken,
+        resetCaptcha,
+        retryCaptchaLookup
+    } = useUserCaptcha()
     const [loading, startTransition] = React.useTransition()
 
     const legalConsentRequired = React.useMemo(
@@ -135,7 +144,8 @@ export const UserRegistrationPage: React.FC = () => {
                 <div style={{marginBottom: "1.3rem"}}/>
             </>
         ) : null}
-        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+        <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}
+                              status={captchaStatus} onRetry={retryCaptchaLookup}/>
         <Button data-qa-selector={"auth-register-send"} color={"info"} w={"100%"} mb={1.3}
                 disabled={loading || captchaPending} onClick={validate}>
             Sign up

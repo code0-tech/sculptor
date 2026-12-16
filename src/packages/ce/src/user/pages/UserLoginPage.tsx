@@ -33,7 +33,16 @@ export const UserLoginPage: React.FC = () => {
     const applicationService = useService(ApplicationService)
     const applicationStore = useStore(ApplicationService)
     const router = useRouter()
-    const {captchaProvider, captchaResetKey, captcha, captchaPending, setCaptchaToken, resetCaptcha} = useUserCaptcha()
+    const {
+        captchaProvider,
+        captchaResetKey,
+        captcha,
+        captchaPending,
+        captchaStatus,
+        setCaptchaToken,
+        resetCaptcha,
+        retryCaptchaLookup
+    } = useUserCaptcha()
 
     const [loading, startTransition] = React.useTransition()
     const [_, setFailedAttempts] = React.useState(0)
@@ -170,7 +179,8 @@ export const UserLoginPage: React.FC = () => {
                                }}
                                {...inputs.getInputProps("mfa")}/>
             <Spacing spacing={"md"}/>
-            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}
+                                  status={captchaStatus} onRetry={retryCaptchaLookup}/>
             <Button disabled={loading || captchaPending} color={"success"} w={"100%"} onClick={() => validate()}>
                 {loading ? "Verifying..." : "Verify & Login"}
             </Button>
@@ -210,7 +220,8 @@ export const UserLoginPage: React.FC = () => {
             <PasswordInput data-qa-selector={"auth-login-password"} placeholder={"Password"}
                            {...inputs.getInputProps("password")}/>
             <Spacing spacing={"xl"}/>
-            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}/>
+            <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}
+                                  status={captchaStatus} onRetry={retryCaptchaLookup}/>
             <Button disabled={loading || captchaPending} type={"submit"} data-qa-selector={"auth-login-send"} color={"success"}
                     w={"100%"}>
                 {loading ? "Loading..." : "Login"}
