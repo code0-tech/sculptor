@@ -50,9 +50,10 @@ const renderHome = (namespaces: typeof personal[]) => {
         values: ({namespaceId}: {namespaceId: string}) => projects.filter(project => project.namespace.id === namespaceId),
     })
     services.set(FlowService, {
-        values: ({projectId}: {projectId: string}) => projectId === projects[2].id
-            ? [{validationStatus: "INVALID", nodes: {count: 2}, executionResults: {count: 3}}]
-            : [],
+        values: ({namespaceId, projectId}: {namespaceId?: string, projectId: string}) =>
+            namespaceId === projects[2].namespace.id && projectId === projects[2].id
+                ? [{validationStatus: "INVALID", nodes: {count: 2}, executionResults: {count: 3}}]
+                : [],
     })
 
     renderWithProviders(<>
