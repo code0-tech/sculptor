@@ -62,6 +62,9 @@ import userByUsernameQuery from "./queries/User.byUsername.query.graphql";
 import userByIdQuery from "./queries/User.byId.query.graphql";
 import {View} from "@code0-tech/pictor/dist/utils/view";
 
+// The pinned GraphQL types predate the currentPassword mutation variable.
+export type UserUpdateVariables = UsersUpdateInput & {currentPassword?: string | null}
+
 export class UserService extends ReactiveArrayService<User> {
 
     protected readonly client: GraphqlClient
@@ -200,8 +203,8 @@ export class UserService extends ReactiveArrayService<User> {
         return result.data?.usersCreateCraterToken ?? undefined
     }
 
-    async usersUpdate(payload: UsersUpdateInput): Promise<UsersUpdatePayload | undefined> {
-        const result = await this.client.mutate<Mutation, UsersUpdateInput>({
+    async usersUpdate(payload: UserUpdateVariables): Promise<UsersUpdatePayload | undefined> {
+        const result = await this.client.mutate<Mutation, UserUpdateVariables>({
             mutation: updateMutation,
             variables: {
                 ...payload
