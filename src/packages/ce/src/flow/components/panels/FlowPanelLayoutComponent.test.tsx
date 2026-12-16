@@ -1,6 +1,7 @@
 import {createRef, useImperativeHandle} from "react";
 import {act, fireEvent, screen} from "@testing-library/react";
-import {ContextStoreProvider, useReactiveArrayService} from "@code0-tech/pictor";
+import userEvent from "@testing-library/user-event";
+import {ContextStoreProvider, useReactiveArrayService, useService, useStore} from "@code0-tech/pictor";
 import type {FunctionDefinition, NamespacesProjectsFlowsUpdateInput} from "@code0-tech/sagittarius-graphql-types";
 import {ReactFlowProvider} from "@xyflow/react";
 import {useParams} from "next/navigation";
@@ -9,14 +10,42 @@ import type {GraphqlClient} from "@core/util/graphql-client";
 import {FlowService} from "@edition/flow/services/Flow.service";
 import type {FlowView} from "@edition/flow/services/Flow.view";
 import flowUpdate from "@edition/flow/services/mutations/Flow.update.mutation.graphql";
+import {FlowTypeService} from "@edition/flowtype/services/FlowType.service";
+import {FunctionFileDefaultComponent} from "@edition/function/components/files/FunctionFileDefaultComponent";
+import {FunctionService} from "@edition/function/services/Function.service";
+import {ModuleService} from "@edition/module/services/Module.service";
 import {renderWithProviders} from "@test/utils/renderWithProviders";
 import {FlowPanelLayoutComponent} from "./FlowPanelLayoutComponent";
 
+// The parameter input is a Slate editor. Slate only handles typing when the
+// browser reports beforeinput support and contenteditable state, which jsdom
+// lacks. Patch both before Slate loads so typing goes through the editor.
+vi.hoisted(() => {
+    Object.defineProperty(InputEvent.prototype, "getTargetRanges", {
+        configurable: true,
+        value: () => [],
+    })
+    Object.defineProperty(HTMLElement.prototype, "isContentEditable", {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.closest('[contenteditable]')?.getAttribute("contenteditable") === "true"
+        },
+    })
+})
+
 vi.mock("@code0-tech/pictor/dist/components/toast/Toast", () => ({toast: vi.fn()}))
+// Flow validation runs in a web worker, which is not available here.
+vi.mock("@edition/flow/components/FlowWorkerProvider", () => ({
+    useFlowValidationAction: () => ({execute: async () => [], hydrated: false}),
+}))
 
 const flowId = "gid://sagittarius/Flow/3"
 const nodeId = "gid://sagittarius/NodeFunction/4"
-const definition = {id: "gid://sagittarius/FunctionDefinition/5", parameterDefinitions: {nodes: [{}]}} as FunctionDefinition
+const definition = {
+    id: "gid://sagittarius/FunctionDefinition/5",
+    names: [{content: "Send"}],
+    parameterDefinitions: {nodes: [{id: "gid://sagittarius/ParameterDefinition/7", names: [{content: "Message"}]}]},
+} as FunctionDefinition
 
 const createClient = (rejectFirstSave = false) => {
     const saved = {value: "original", attempts: 0}
@@ -50,33 +79,51 @@ const createClient = (rejectFirstSave = false) => {
 const openFlow = async (client: ReturnType<typeof createClient>) => {
     vi.mocked(useParams).mockReturnValue({namespaceId: "1", projectId: "2", flowId: "3"})
     const serviceRef = createRef<FlowService>()
-    const createService = (store: ConstructorParameters<typeof FlowService>[1]) =>
-        new FlowService(client as unknown as GraphqlClient, store)
+    const graphqlClient = client as unknown as GraphqlClient
 
     const Wrapper = ({children}: React.PropsWithChildren) => {
-        const flow = useReactiveArrayService<FlowView, FlowService>(createService)
+        const flow = useReactiveArrayService<FlowView, FlowService>(store => new FlowService(graphqlClient, store))
+        const functions = useReactiveArrayService<FunctionDefinition, FunctionService>(
+            store => new FunctionService(graphqlClient, store), [definition])
+        const modules = useReactiveArrayService(store => new ModuleService(graphqlClient, store))
+        const flowTypes = useReactiveArrayService(store => new FlowTypeService(graphqlClient, store))
         useImperativeHandle(serviceRef, () => flow[1], [flow])
-        return <ContextStoreProvider services={[flow]}>
+        return <ContextStoreProvider services={[flow, functions, modules, flowTypes]}>
             <ReactFlowProvider>{children}</ReactFlowProvider>
         </ContextStoreProvider>
     }
 
-    const {unmount} = renderWithProviders(<FlowPanelLayoutComponent/>, {wrapper: Wrapper})
+    // The panel and the parameter file the user edits, once the flow is loaded.
+    const Editor = () => {
+        const flowService = useService(FlowService)
+        useStore(FlowService)
+        return <>
+            <FlowPanelLayoutComponent/>
+            {flowService.getNodeById(flowId, nodeId) && <FunctionFileDefaultComponent flowId={flowId} nodeId={nodeId}/>}
+        </>
+    }
+
+    const {unmount} = renderWithProviders(<Editor/>, {wrapper: Wrapper})
     await screen.findByText("Send message")
     const service = serviceRef.current!
+    const input = await screen.findByRole("textbox")
     const parameter = () => service.getNodeById(flowId, nodeId)?.parameters?.nodes?.[0]?.value
-    const edit = async () => {
-        // Keep the one-minute autosave out of manual save tests.
-        vi.useFakeTimers()
-        await act(() => service.setParameterValue(flowId, nodeId, 0, {
-            __typename: "LiteralValue", value: "edited",
-        }, definition))
+    const edit = async (text: string) => {
+        const user = userEvent.setup()
+        await user.click(input)
+        await user.keyboard("{Control>}a{/Control}")
+        // Fake timers keep the one-minute autosave out of manual save tests;
+        // advancing them flushes the input's 400 ms debounce. They start after
+        // the selection so Slate has already picked it up.
+        vi.useFakeTimers({shouldAdvanceTime: true})
+        await userEvent.setup({advanceTimers: vi.advanceTimersByTime}).keyboard(text)
+        await act(() => vi.advanceTimersByTimeAsync(400))
         vi.useRealTimers()
     }
     const save = () => act(async () => {
         fireEvent.click(screen.getByRole("button", {name: "Unsaved. Save now"}))
     })
-    return {parameter, edit, save, unmount}
+    return {input, parameter, edit, save, unmount}
 }
 
 afterEach(() => {
@@ -88,7 +135,10 @@ describe("Flow builder parameter edits", () => {
         const client = createClient()
         const editor = await openFlow(client)
         expect(editor.parameter()).toMatchObject({value: "original"})
-        await editor.edit()
+        expect(editor.input).toHaveTextContent("original")
+        expect(screen.getByText("Synced")).toBeInTheDocument()
+        await editor.edit("edited")
+        expect(screen.getByRole("button", {name: "Unsaved. Save now"})).toBeEnabled()
         expect(client.mutate).not.toHaveBeenCalled()
         await editor.save()
 
@@ -101,13 +151,14 @@ describe("Flow builder parameter edits", () => {
 
         const reopened = await openFlow(client)
         expect(reopened.parameter()).toEqual({__typename: "LiteralValue", value: "edited"})
+        expect(reopened.input).toHaveTextContent(/^edited$/)
         expect(screen.getByText("Synced")).toBeInTheDocument()
     })
 
     it("keeps the edit available for retry after a rejected update", async () => {
         const client = createClient(true)
         const editor = await openFlow(client)
-        await editor.edit()
+        await editor.edit("edited")
         await editor.save()
 
         expect(screen.getByRole("button", {name: "Unsaved. Save now"})).toBeEnabled()
