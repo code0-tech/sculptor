@@ -41,6 +41,26 @@ export class ApplicationService extends ReactiveArrayService<Application> {
 
     }
 
+    /**
+     * Loads the application and resolves once it is stored. Unlike {@link get}, failures
+     * are surfaced by rejecting, so callers can distinguish "not loaded yet" from "failed".
+     */
+    async load(forceNetwork: boolean = false): Promise<SApplication> {
+        const cached = super.get(0)
+        if (cached && !forceNetwork) return cached
+
+        const res = await this.client.query<Query>({
+            query: applicationQuery,
+            ...(forceNetwork ? {fetchPolicy: "network-only" as const} : {})
+        })
+
+        const app = res.data?.application
+        if (!app) throw res.error ?? new Error("Application could not be loaded")
+
+        this.set(0, new View(app as Application))
+        return app as SApplication
+    }
+
     async applicationUpdate(payload: ApplicationSettingsUpdateInput): Promise<ApplicationSettingsUpdatePayload | undefined> {
         const result = await this.client.mutate<Mutation, ApplicationSettingsUpdateInput>({
             mutation: applicationUpdateMutation,

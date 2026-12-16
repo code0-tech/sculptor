@@ -1,10 +1,11 @@
 #import '../fragments/User.basic.fragment.graphql'
-mutation register($email: String!, $password: String!, $passwordRepeat: String!, $username: String!) {
+mutation register($email: String!, $password: String!, $passwordRepeat: String!, $username: String!, $captcha: CaptchaInput) {
     usersRegister(input: {
         email: $email
         password: $password
         passwordRepeat: $passwordRepeat
         username: $username
+        captcha: $captcha
     }) {
         errors {
             ...on Error {

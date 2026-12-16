@@ -1,10 +1,11 @@
 #import '../fragments/User.basic.fragment.graphql'
-mutation login($email: String!, $password: String!, $username: String, $mfa: MfaInput) {
+mutation login($email: String!, $password: String!, $username: String, $mfa: MfaInput, $captcha: CaptchaInput) {
     usersLogin(input: {
         email: $email
         password: $password
         username: $username
         mfa: $mfa
+        captcha: $captcha
     }) {
         errors {
             ...on Error {

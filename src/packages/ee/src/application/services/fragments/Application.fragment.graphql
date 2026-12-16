@@ -10,6 +10,14 @@ fragment Application on Application {
     legalNoticeUrl
     privacyUrl
     termsAndConditionsUrl
+    captchaProvider {
+        __typename
+        enabled
+        cloudflareTurnstile {
+            __typename
+            sitekey
+        }
+    }
     currentLicense {
         ...ApplicationLicense
     }
