@@ -16,7 +16,7 @@ test.describe("login", () => {
         await expect(page.getByText("Please provide a valid email")).toBeVisible()
     })
 
-    test("saves a session only after a successful retry", async ({page, mockGraphql}) => {
+    test("shows invalid login data and opens the dashboard after a successful retry", async ({page, mockGraphql}) => {
         const email = "ada@code0.tech"
         const timestamp = "2026-01-01T00:00:00Z"
         const session = {
@@ -28,13 +28,26 @@ test.describe("login", () => {
                 createdAt: timestamp, updatedAt: timestamp, emailVerifiedAt: timestamp, userAbilities: null,
             },
         }
-        const operations = await mockGraphql({
+        const emptyConnection = {count: 0, nodes: [], pageInfo: {endCursor: null, hasNextPage: false}}
+        const currentUser = {
+            ...session.user,
+            namespaceMemberships: emptyConnection,
+            identities: emptyConnection,
+            sessions: emptyConnection,
+            mfaStatus: {enabled: false, totpEnabled: false, backupCodesCount: 0},
+        }
+        await mockGraphql({
             Application: () => applicationResponse(),
+            Projects: () => ({data: {namespace: null}}),
+            Flows: () => ({data: {namespace: null}}),
+            Modules: () => ({data: {namespace: null}}),
+            Users: () => ({data: {currentUser, users: emptyConnection}}),
+            User: () => ({data: {user: session.user}}),
             login: (variables) => {
                 const valid = variables.email === email && variables.password === "Example!123"
                 return {data: {usersLogin: {
                     __typename: "UsersLoginPayload",
-                    errors: valid ? [] : [{__typename: "Error", errorCode: "INVALID_CREDENTIALS", details: null}],
+                    errors: valid ? [] : [{__typename: "Error", errorCode: "INVALID_LOGIN_DATA", details: null}],
                     userSession: valid ? session : null,
                 }}}
             },
@@ -45,13 +58,14 @@ test.describe("login", () => {
         const submit = page.getByTestId("auth-login-send")
         await password.fill("wrong")
         await submit.click()
-        await expect.poll(() => operations).toContain("login")
+        await expect(page.getByText("Invalid login data", {exact: true})).toBeVisible()
         await expect(submit).toBeEnabled()
         await expect(page).toHaveURL(/\/login$/)
         expect(await page.evaluate(() => localStorage.getItem("ide_code-zero_session"))).toBeNull()
 
         await password.fill("Example!123")
         await submit.click()
+        await expect(page).toHaveURL("/", {timeout: 15000})
         await expect.poll(async () => page.evaluate(() =>
             JSON.parse(localStorage.getItem("ide_code-zero_session") ?? "null")?.token
         )).toBe(session.token)
