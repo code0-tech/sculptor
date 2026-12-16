@@ -12,7 +12,10 @@
     "build": "next build",
     "postbuild": "cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/ && cp .env .env.local .next/standalone/ 2>/dev/null; true",
     "start": "node .next/standalone/server.js",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@apollo/client": "^4.0.9",
@@ -67,7 +70,12 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@svgr/webpack": "^8.1.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/lodash": "^4.17.24",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.6",
@@ -75,6 +83,8 @@
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "^1.0.0",
     "eslint": "^10.0.0",
-    "eslint-config-next": "16.2.6"
+    "eslint-config-next": "16.2.6",
+    "jsdom": "^31.2.0",
+    "vitest": "^5.1.2"
   }
 }

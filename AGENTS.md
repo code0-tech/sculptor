@@ -8,6 +8,9 @@
 - Build for community edition: `npm run build`
 - Build for enterprise edition: `EDITION=ee npm run build`
 - Build for cloud edition: `EDITION=cloud npm run build`
+- Run unit and component tests: `npm test`
+- Run end-to-end tests (after `npm run build`): `npm run test:e2e`
+- Testing conventions and GraphQL mocking: `docs/testing.mdx`
 
 ## Project structure
 
