@@ -1,16 +1,15 @@
-import {expect, test} from "@playwright/test";
-import {applicationResponse, mockGraphql} from "./utils/graphql";
+import {applicationResponse, expect, test} from "./utils/graphql";
 
 test.describe("login", () => {
 
-    test("asks for a second factor when the account requires one", async ({page}) => {
-        const operations = await mockGraphql(page, {
+    test("asks for a second factor when the account requires one", async ({page, mockGraphql}) => {
+        const operations = await mockGraphql({
             Application: () => applicationResponse(),
             login: (variables) => ({
                 data: {
                     usersLogin: {
                         __typename: "UsersLoginPayload",
-                        errors: [{__typename: "ErrorCode", errorCode: variables.mfa ? "MFA_FAILED" : "MFA_REQUIRED", details: null}],
+                        errors: [{__typename: "Error", errorCode: variables.mfa ? "MFA_FAILED" : "MFA_REQUIRED", details: null}],
                         userSession: null,
                     },
                 },

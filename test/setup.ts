@@ -29,5 +29,7 @@ afterEach(() => {
     // usePersistentReactiveArrayService keeps its stores on globalThis so they
     // survive navigation. Reset them so no test sees another test's data.
     globalThis.__sculptorPersistentReactiveServices = undefined
-    vi.clearAllMocks()
+    // Reset (not just clear) so a mockReturnValue from one test does not leak
+    // into the next; the vi.fn(impl) defaults from the mock above come back.
+    vi.resetAllMocks()
 })

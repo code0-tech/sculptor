@@ -1,8 +1,7 @@
-import {expect, test} from "@playwright/test";
-import {applicationResponse, mockGraphql} from "./utils/graphql";
+import {applicationResponse, expect, test} from "./utils/graphql";
 
-test("shows the 404 page with the configured legal links", async ({page}) => {
-    await mockGraphql(page, {
+test("shows the 404 page with the configured legal links", async ({page, mockGraphql}) => {
+    await mockGraphql({
         Application: () => applicationResponse({privacyUrl: "https://code0.tech/privacy"}),
     })
 

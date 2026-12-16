@@ -1,4 +1,4 @@
-import type {Page} from "@playwright/test";
+import {expect, test as base} from "@playwright/test";
 
 export type GraphqlResponse = {
     data?: unknown
@@ -7,27 +7,41 @@ export type GraphqlResponse = {
 
 export type GraphqlHandler = (variables: Record<string, unknown>) => GraphqlResponse
 
+export type MockGraphql = (handlers: Record<string, GraphqlHandler>) => Promise<string[]>
+
 /**
- * Answers the app's GraphQL requests in the browser, keyed by operation name
- * (the name after "query"/"mutation" in the .graphql file). An operation
- * without a handler gets a GraphQL error, so a missing mock shows up as a
- * failing assertion instead of a hanging request.
+ * Playwright test with a mockGraphql fixture that answers the app's GraphQL
+ * requests in the browser, keyed by operation name (the name after
+ * "query"/"mutation" in the .graphql file). It returns the operation names the
+ * app sent, in order.
  *
- * Returns the operation names the app sent, in order.
+ * An operation without a handler gets a GraphQL error so the request does not
+ * hang, and its name is recorded. When the test finishes, the fixture fails
+ * the test if any operation was unhandled, even if the UI assertions passed
+ * because the app handled the error.
  */
-export const mockGraphql = async (page: Page, handlers: Record<string, GraphqlHandler>): Promise<string[]> => {
-    const operations: string[] = []
-    await page.route("**/graphql", async (route) => {
-        const body = route.request().postDataJSON() as { operationName: string, variables?: Record<string, unknown> }
-        operations.push(body.operationName)
-        const handler = handlers[body.operationName]
-        const response = handler
-            ? handler(body.variables ?? {})
-            : {errors: [{message: `No e2e mock for operation "${body.operationName}"`}]}
-        await route.fulfill({json: response})
-    })
-    return operations
-}
+export const test = base.extend<{ mockGraphql: MockGraphql }>({
+    mockGraphql: async ({page}, use) => {
+        const unhandled: string[] = []
+        await use(async (handlers) => {
+            const operations: string[] = []
+            await page.route("**/graphql", async (route) => {
+                const body = route.request().postDataJSON() as { operationName: string, variables?: Record<string, unknown> }
+                operations.push(body.operationName)
+                const handler = handlers[body.operationName]
+                if (!handler) unhandled.push(body.operationName)
+                const response = handler
+                    ? handler(body.variables ?? {})
+                    : {errors: [{message: `No e2e mock for operation "${body.operationName}"`}]}
+                await route.fulfill({json: response})
+            })
+            return operations
+        })
+        expect(unhandled, "GraphQL operations without an e2e mock").toEqual([])
+    },
+})
+
+export {expect}
 
 /**
  * The Application query is sent by every auth and error page.
