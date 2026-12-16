@@ -21,7 +21,8 @@ import {
     useStore
 } from "@code0-tech/pictor";
 import CardSection from "@code0-tech/pictor/dist/components/card/CardSection";
-import {IdentityProviderBasic, User, UsersUpdateInput} from "@code0-tech/sagittarius-graphql-types";
+import {IdentityProviderBasic, User} from "@code0-tech/sagittarius-graphql-types";
+import type {UserUpdateVariables} from "@ce-internal/user/services/User.service";
 import {UserService} from "@edition/user/services/User.service";
 import {useUserSession} from "@edition/user/hooks/User.session.hook";
 import {toast} from "@code0-tech/pictor/dist/components/toast/Toast";
@@ -43,6 +44,38 @@ import {UserIdentitiesView} from "@edition/user/views/UserIdentitiesView";
 import {UserSubscriptionsTab} from "@edition/user/views/UserSubscriptionsTabTriggerView";
 import {SettingDialog} from "@core/components/SettingDialog";
 import {ApplicationService} from "@edition/application/services/Application.service";
+import {usePathname, useRouter, useSearchParams} from "next/navigation";
+
+type UserEditTab = "general" | "permissions" | "security"
+
+const emailError = (email: string | null): string | null => {
+    if (!email) return "Email is required"
+    if (!emailValidation(email)) return "Please provide a valid email"
+    return null
+}
+
+const usernameError = (username: string | null): string | null => {
+    if (!username) return "Username is required"
+    return null
+}
+
+const currentPasswordError = (isSelf: boolean, currentPassword: string | null, password: string | null): string | null => {
+    if (!isSelf || !password) return null
+    if (!currentPassword) return "Current password is required"
+    return null
+}
+
+const passwordError = (password: string | null): string | null => {
+    if (!password) return null
+    return passwordValidation(password)
+}
+
+const repeatPasswordError = (repeatPassword: string | null, password: string | null): string | null => {
+    if (!password) return null
+    if (passwordValidation(repeatPassword) != null) return passwordValidation(repeatPassword)
+    if (repeatPassword != password) return "Passwords do not match"
+    return null
+}
 
 export interface UserEditDialogComponentProps {
     userId?: User['id']
@@ -82,11 +115,20 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
         readme: user?.readme ?? null,
         admin: user?.admin ?? false,
         blocked: user?.blocked ?? false,
+        currentPassword: null,
         password: null,
         repeatPassword: null,
     }), [user])
 
-    const [inputs, validate] = useForm<{
+    const router = useRouter()
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
+
+    // Bumped after a successful update to remount the password inputs, which drops the typed text and
+    // their reveal state so the fields match the cleared form values again.
+    const [passwordInputsKey, setPasswordInputsKey] = React.useState(0)
+
+    const [inputs, validate, values] = useForm<{
         firstname: string | null,
         lastname: string | null,
         email: string | null,
@@ -94,37 +136,24 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
         readme: string | null,
         admin: boolean | null,
         blocked: boolean | null,
+        currentPassword: string | null,
         password: string | null,
         repeatPassword: string | null,
     }>({
         useInitialValidation: false,
         initialValues: initialValues,
         validate: {
-            email: (value) => {
-                if (!value) return "Email is required"
-                if (!emailValidation(value)) return "Please provide a valid email"
-                return null
-            },
-            username: (value) => {
-                if (!value) return "Username is required"
-                return null
-            },
-            password: (value) => {
-                if (!value) return null
-                return passwordValidation(value)
-            },
-            repeatPassword: (value, values) => {
-                if (!values?.password) return null
-                if (passwordValidation(value) != null) return passwordValidation(value)
-                if (value != values?.password) return "Passwords do not match"
-                return null
-            }
+            email: (value) => emailError(value ?? null),
+            username: (value) => usernameError(value ?? null),
+            currentPassword: (value, values) => currentPasswordError(isSelf, value ?? null, values?.password ?? null),
+            password: (value) => passwordError(value ?? null),
+            repeatPassword: (value, values) => repeatPasswordError(value ?? null, values?.password ?? null)
         },
         onSubmit: (values) => {
             if (!userId) return
             if (!values.email || !values.username) return
 
-            const payload: UsersUpdateInput = {userId: userId}
+            const payload: UserUpdateVariables = {userId: userId}
             if (values.email !== (user?.email ?? null)) payload.email = values.email
             if (values.username !== (user?.username ?? null)) payload.username = values.username
             if (values.firstname !== (user?.firstname ?? null)) payload.firstname = values.firstname
@@ -138,6 +167,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                 payload.password = values.password
                 payload.passwordRepeat = values.repeatPassword
             }
+            if (values.password && isSelf) payload.currentPassword = values.currentPassword
 
             // nothing but the userId changed, so there is nothing to update
             if (Object.keys(payload).length <= 1) {
@@ -149,11 +179,41 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                 // dialog and retries with the mfa merged into the payload.
                 const result = await withMfa((mfa) => userService.usersUpdate({...payload, ...(mfa ? {mfa} : {})}))
                 if (result?.user && (result?.errors?.length ?? 0) <= 0) {
+                    inputs.getInputProps("currentPassword")?.formValidation?.setValue?.(null)
+                    inputs.getInputProps("password")?.formValidation?.setValue?.(null)
+                    inputs.getInputProps("repeatPassword")?.formValidation?.setValue?.(null)
+                    setPasswordInputsKey((key) => key + 1)
                     toast({title: "Updated user", color: "success"})
                 }
             })
         }
     })
+
+    // Every tab saves the whole form, so an invalid field on another tab would block the save without a
+    // visible error. Switch to the first tab that has one, so its message is shown next to the field.
+    const save = (fromTab: UserEditTab) => {
+        const current = {
+            email: values.email ?? null,
+            username: values.username ?? null,
+            currentPassword: values.currentPassword ?? null,
+            password: values.password ?? null,
+            repeatPassword: values.repeatPassword ?? null,
+        }
+
+        const generalInvalid = !!(emailError(current.email) || usernameError(current.username))
+        const securityInvalid = !!(currentPasswordError(isSelf, current.currentPassword, current.password)
+            || passwordError(current.password)
+            || repeatPasswordError(current.repeatPassword, current.password))
+        const invalidTab: UserEditTab | null = generalInvalid ? "general" : securityInvalid ? "security" : null
+
+        validate()
+
+        if (invalidTab && invalidTab !== fromTab) {
+            const next = new URLSearchParams(searchParams)
+            next.set("tab", invalidTab)
+            router.replace(`${pathname}?${next.toString()}`, {scroll: false})
+        }
+    }
 
     return <SettingDialog open={open}
                           onOpenChange={(open) => onOpenChange?.(open)}
@@ -168,7 +228,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                                       <Flex justify={"space-between"} align={"center"}>
                                           <Text size={"lg"} hierarchy={"primary"} display={"block"}>General</Text>
                                           <Button paddingSize={"xxs"} color={"success"} variant={"none"}
-                                                  onClick={validate}>
+                                                  onClick={() => save("general")}>
                                               Save changes
                                           </Button>
                                       </Flex>
@@ -220,7 +280,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                                       <Flex justify={"space-between"} align={"center"}>
                                           <Text size={"lg"} hierarchy={"primary"} display={"block"}>Access</Text>
                                           <Button paddingSize={"xxs"} color={"success"} variant={"none"}
-                                                  onClick={validate}>
+                                                  onClick={() => save("permissions")}>
                                               Save changes
                                           </Button>
                                       </Flex>
@@ -263,7 +323,7 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                                       <Flex justify={"space-between"} align={"center"}>
                                           <Text size={"lg"} hierarchy={"primary"} display={"block"}>Security</Text>
                                           <Button paddingSize={"xxs"} color={"success"} variant={"none"}
-                                                  onClick={validate}>
+                                                  onClick={() => save("security")}>
                                               Save changes
                                           </Button>
                                       </Flex>
@@ -272,14 +332,26 @@ export const UserEditDialogComponent: React.FC<UserEditDialogComponentProps> = (
                                           Update the password used to sign in to @{user?.username ?? ""}.
                                       </Text>
                                       <Spacing spacing={"md"}/>
-                                      <PasswordInput w={"100%"} placeholder={"New password"}
+                                      {isSelf ? <>
+                                          <PasswordInput key={`currentPassword-${passwordInputsKey}`}
+                                                         w={"100%"} placeholder={"Current password"}
+                                                         title={"Current password"}
+                                                         description={"Confirm your current password to set a new one."}
+                                                         left={<IconLock size={16}/>} leftType={"icon"}
+                                                         onChange={() => validate("currentPassword")}
+                                                         {...inputs.getInputProps("currentPassword")}/>
+                                          <Spacing spacing={"md"}/>
+                                      </> : null}
+                                      <PasswordInput key={`password-${passwordInputsKey}`}
+                                                     w={"100%"} placeholder={"New password"}
                                                      title={"New password"}
                                                      description={"Set a new password for the user. Leave blank to keep the current one."}
                                                      left={<IconLock size={16}/>} leftType={"icon"}
                                                      onChange={() => validate("password")}
                                                      {...inputs.getInputProps("password")}/>
                                       <Spacing spacing={"md"}/>
-                                      <PasswordInput w={"100%"} placeholder={"Repeat new password"}
+                                      <PasswordInput key={`repeatPassword-${passwordInputsKey}`}
+                                                     w={"100%"} placeholder={"Repeat new password"}
                                                      title={"Repeat new password"}
                                                      description={"Re-enter the new password to check for typos."}
                                                      left={<IconLock size={16}/>} leftType={"icon"}
