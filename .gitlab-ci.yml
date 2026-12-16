@@ -26,3 +26,36 @@ build:
     - '[[ $EDITION == "ce" ]] && rm -rf src/packages/{ee,cloud}'
     - '[[ $EDITION == "ee" ]] && rm -rf src/packages/cloud'
     - npm run build
+
+unit-test:
+  extends:
+    - .node
+  stage: test
+  needs: []
+  script:
+    - npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results/unit-junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: test-results/unit-junit.xml
+
+e2e-test:
+  extends:
+    - .node
+  # Keep this tag on the same version as @playwright/test in package.json,
+  # renovate updates both together (see renovate.json).
+  image: mcr.microsoft.com/playwright:v1.66.0-noble
+  stage: test
+  needs: []
+  variables:
+    EDITION: ce
+  script:
+    - rm -rf src/packages/{ee,cloud}
+    - npm run build
+    - npm run test:e2e
+  artifacts:
+    when: always
+    paths:
+      - test-results/
+    reports:
+      junit: test-results/e2e-junit.xml
