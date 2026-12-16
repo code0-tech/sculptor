@@ -85,25 +85,25 @@ export class MemberService extends ReactiveArrayService<NamespaceMember, MemberD
             }
         })
 
-        if (result.data && result.data.namespacesMembersAssignRoles) {
-            const currentMember = this.getById(payload.memberId)
-            const index = super.values().findIndex(m => m?.id === payload.memberId)
+        const assignment = result.data?.namespacesMembersAssignRoles
+        if (!assignment || assignment.errors?.length) return assignment ?? undefined
 
-            if (currentMember && index >= 0) {
-                const newMember: NamespaceMember = {
-                    ...currentMember,
-                    roles: {
-                        ...currentMember.roles,
-                        count: payload.roleIds.length,
-                        nodes: payload.roleIds.map(roleId => ({ id: roleId }))
-                    }
-                }
+        const members = super.values()
+        const index = members.findIndex(member => member.id === payload.memberId)
+        if (index < 0) return assignment
 
-                this.set(index, new View(newMember))
+        const currentMember = members[index]
+        const newMember: NamespaceMember = {
+            ...currentMember,
+            roles: {
+                ...currentMember.roles,
+                count: payload.roleIds.length,
+                nodes: payload.roleIds.map(id => ({id}))
             }
         }
 
-        return result.data?.namespacesMembersAssignRoles ?? undefined
+        this.set(index, new View(newMember))
+        return assignment
     }
 
     removeRoleFromMembers(roleId: NamespaceRole['id']): void {
