@@ -6,8 +6,8 @@ import {OrganizationService} from "@edition/organization/services/Organization.s
 import {ProjectService} from "@edition/project/services/Project.service";
 import {FlowService} from "@edition/flow/services/Flow.service";
 import {renderWithProviders} from "@test/utils/renderWithProviders";
-import Home from "./page";
-import Sidebar from "./@sidebar/page";
+import Home from "@/app/(dashboard)/page";
+import Sidebar from "@/app/(dashboard)/@sidebar/page";
 
 const services = vi.hoisted(() => new Map<unknown, unknown>())
 

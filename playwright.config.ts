@@ -6,7 +6,7 @@ const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${port}`
 /**
  * End-to-end tests run against the production build (npm run build), so they
  * see the same output as a deployment. Sagittarius is not started: every
- * GraphQL request is answered in the browser by test/e2e/utils/graphql.ts.
+ * GraphQL request is answered in the browser by test/e2e/graphql.ts.
  */
 export default defineConfig({
     testDir: "./test/e2e",
