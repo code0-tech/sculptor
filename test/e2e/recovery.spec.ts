@@ -1,4 +1,4 @@
-import {applicationResponse, expect, test} from "./utils/graphql";
+import {applicationResponse, expect, test} from "./graphql";
 
 test.describe("password recovery", () => {
     test("preserves the login query and validates the reset address", async ({page, mockGraphql}) => {
