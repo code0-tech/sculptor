@@ -30,8 +30,10 @@ test.describe("password recovery", () => {
             },
         })
         await page.goto("/password")
+        const sendToken = page.getByTestId("auth-password-send")
+        await expect(sendToken).toBeEnabled()
         await page.getByPlaceholder("Email").fill("ada@code0.tech")
-        await page.getByTestId("auth-password-send").click()
+        await sendToken.click()
         await expect(page).toHaveURL(/\/password\/reset\?passwordReset=true$/)
         expect(requests).toEqual([{email: "ada@code0.tech"}])
         await expect(page.getByText(/If your email address exists/)).toBeVisible()

@@ -23,6 +23,7 @@ export const UserForgotPasswordPage: React.FC = () => {
     } = useUserCaptcha()
     const [loading, startTransition] = React.useTransition()
     const router = useRouter()
+    const [hydrated, setHydrated] = React.useState(false)
     const initialValues = React.useMemo(() => ({email: null}), [])
 
     const [inputs, validate] = useForm({
@@ -51,6 +52,9 @@ export const UserForgotPasswordPage: React.FC = () => {
         }
     })
 
+    // Match the disabled server markup even when the CAPTCHA settings are already cached.
+    React.useEffect(() => setHydrated(true), [])
+
     return <>
         <Text mb={0.7} size={"lg"} hierarchy={"primary"} display={"block"}>
             Forgot your password?
@@ -63,7 +67,7 @@ export const UserForgotPasswordPage: React.FC = () => {
         <UserCaptchaComponent provider={captchaProvider} resetKey={captchaResetKey} onTokenChange={setCaptchaToken}
                               status={captchaStatus} onRetry={retryCaptchaLookup}/>
         <Button data-qa-selector={"auth-password-send"} color={"info"} w={"100%"} mb={1.3}
-                disabled={loading || captchaPending} onClick={validate}>
+                disabled={!hydrated || loading || captchaPending} onClick={validate}>
             Send reset token
         </Button>
         <Text display={"flex"} hierarchy={"tertiary"} size={"md"}>
