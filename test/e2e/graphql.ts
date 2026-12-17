@@ -54,6 +54,7 @@ export const applicationResponse = (overrides: Record<string, unknown> = {}): Gr
             legalNoticeUrl: null,
             privacyUrl: null,
             termsAndConditionsUrl: null,
+            captchaProvider: null,
             identityProviders: null,
             settings: null,
             userAbilities: null,
