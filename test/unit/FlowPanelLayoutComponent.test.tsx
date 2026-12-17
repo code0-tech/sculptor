@@ -15,7 +15,7 @@ import {FunctionFileDefaultComponent} from "@edition/function/components/files/F
 import {FunctionService} from "@edition/function/services/Function.service";
 import {ModuleService} from "@edition/module/services/Module.service";
 import {renderWithProviders} from "@test/utils/renderWithProviders";
-import {FlowPanelLayoutComponent} from "./FlowPanelLayoutComponent";
+import {FlowPanelLayoutComponent} from "@edition/flow/components/panels/FlowPanelLayoutComponent";
 
 // The parameter input is a Slate editor. Slate only handles typing when the
 // browser reports beforeinput support and contenteditable state, which jsdom

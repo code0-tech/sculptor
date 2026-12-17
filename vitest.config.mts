@@ -80,7 +80,7 @@ export default defineConfig({
     test: {
         environment: "jsdom",
         setupFiles: ["./test/setup.ts"],
-        include: ["src/**/*.test.{ts,tsx}", "test/unit/**/*.test.{ts,tsx}"],
+        include: ["test/unit/*.test.{ts,tsx}"],
         css: false,
         server: {
             deps: {

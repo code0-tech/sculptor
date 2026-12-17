@@ -4,9 +4,9 @@ import {View} from "@code0-tech/pictor/dist/utils/view";
 import type {NamespaceMember} from "@code0-tech/sagittarius-graphql-types";
 import {GraphqlClient} from "@core/util/graphql-client";
 import {expect, it} from "vitest";
-import {MemberService} from "./Member.service";
-import assignRoles from "./mutations/Member.assignRoles.mutation.graphql";
-import bulkInvite from "./mutations/Member.bulkInvite.mutation.graphql";
+import {MemberService} from "@edition/member/services/Member.service";
+import assignRoles from "@edition/member/services/mutations/Member.assignRoles.mutation.graphql";
+import bulkInvite from "@edition/member/services/mutations/Member.bulkInvite.mutation.graphql";
 
 it("lists an invited member with their last saved roles after a rejected change", async () => {
     const namespaceId = "gid://sagittarius/Namespace/1" as const

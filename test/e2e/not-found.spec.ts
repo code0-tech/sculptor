@@ -1,4 +1,4 @@
-import {applicationResponse, expect, test} from "./utils/graphql";
+import {applicationResponse, expect, test} from "./graphql";
 
 test("shows the 404 page with the configured legal links", async ({page, mockGraphql}) => {
     await mockGraphql({

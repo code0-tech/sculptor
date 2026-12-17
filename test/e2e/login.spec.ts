@@ -1,4 +1,4 @@
-import {applicationResponse, expect, test} from "./utils/graphql";
+import {applicationResponse, expect, test} from "./graphql";
 
 test.describe("login", () => {
 
