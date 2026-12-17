@@ -1,0 +1,8 @@
+fragment StorageFolderFields on StorageFolder {
+    id
+    name
+    createdAt
+    updatedAt
+    parent { id }
+    userAbilities { updateStorageObject deleteStorageObject }
+}

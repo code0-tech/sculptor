@@ -1,0 +1,16 @@
+mutation storageFolderDelete($id: StorageFolderID!) {
+    storageFoldersDelete(input: {id: $id}) {
+        errors {
+            ...on Error {
+                errorCode
+                details {
+                    ...on ActiveModelError { attribute type }
+                    __typename
+                }
+            }
+        }
+        storageFolder {
+            id
+        }
+    }
+}

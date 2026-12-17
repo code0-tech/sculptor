@@ -3,7 +3,7 @@
 import React from "react";
 import {
     Button,
-    Flex, getSize,
+    Flex, getSize, Icon,
     Spacing,
     Text,
     Tooltip,
@@ -34,10 +34,9 @@ export const FlowFolderView: React.FC = () => {
     const params = useParams()
     const flowService = useService(FlowService)
 
-    const namespaceIndex = params.namespaceId as any as number
-    const projectIndex = params.projectId as any as number
-    const flowIndex = params.flowId as any as number
-    const flowId: Flow['id'] = `gid://sagittarius/Flow/${flowIndex}`
+    const namespaceIndex = Number(params.namespaceId)
+    const projectIndex = Number(params.projectId)
+    const flowId = `gid://sagittarius/Flow/${params.flowId}` as NonNullable<Flow["id"]>
     const ref = React.useRef<FlowFolderComponentHandle>(null)
 
     const [createDialogOpen, setCreateDialogOpen] = React.useState(false)
@@ -60,7 +59,7 @@ export const FlowFolderView: React.FC = () => {
                 router.push(`/namespace/${namespaceIndex}/project/${projectIndex}`)
             }
         })
-    }, [flowService])
+    }, [flowService, namespaceIndex, projectIndex, router])
 
     return <>
 
@@ -129,6 +128,11 @@ export const FlowFolderView: React.FC = () => {
                 <Text size={"md"} hierarchy={"tertiary"}>Integrations</Text>
             </Button>
         </Link>
+        <Button variant={"none"} w={"100%"} justify={"flex-start"} paddingSize={"xxs"}
+                onClick={() => router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/files`)}>
+            <Icon icon="files" size={13}/>
+            <Text size={"md"} hierarchy={"tertiary"}>Files</Text>
+        </Button>
         <Button data-qa-selector={"dashboard-flow-create"} variant={"none"} w={"100%"} justify={"flex-start"}
                 paddingSize={"xxs"} onClick={() => {
             setCreateDialogOpen(true)

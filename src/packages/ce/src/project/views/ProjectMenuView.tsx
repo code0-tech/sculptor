@@ -33,36 +33,35 @@ import {useParams} from "next/navigation";
 import {Namespace, NamespaceProject} from "@code0-tech/sagittarius-graphql-types";
 import {ProjectService} from "@edition/project/services/Project.service";
 
-export const ProjectMenuView: React.FC = () => {
+export const ProjectMenuView: React.FC<{backToProject?: boolean}> = ({backToProject}) => {
 
     const params = useParams()
     const projectService = useService(ProjectService)
-    const projectStore = useStore(ProjectService)
+    const projectStore: {payload: NamespaceProject}[] = useStore(ProjectService)
 
-    const namespaceIndex = params.namespaceId as any as number
-    const projectIndex = params.projectId as any as number
+    const namespaceIndex = Number(params.namespaceId)
+    const projectIndex = Number(params.projectId)
     const namespaceId: Namespace['id'] = `gid://sagittarius/Namespace/${namespaceIndex}`
     const projectId: NamespaceProject['id'] = `gid://sagittarius/NamespaceProject/${projectIndex}`
 
-    const project = React.useMemo(
-        () => projectService.getById(projectId, {namespaceId}),
-        [projectStore, projectId, namespaceId]
-    )
-
     const projects = React.useMemo(
-        () => projectService.values({namespaceId})
-            .filter((entry): entry is NamespaceProject => !!entry),
+        () => projectStore.map(entry => entry.payload).filter(entry => entry.namespace?.id === namespaceId),
         [projectStore, namespaceId]
     )
 
-    const name = project?.name ?? ""
+    React.useEffect(() => {
+        if (!projects.length) projectService.values({namespaceId})
+    }, [projects.length, namespaceId, projectService])
+
+    const name = projects.find(project => project.id === projectId)?.name ?? ""
 
     return <>
-        <Link href={`/namespace/${namespaceIndex}`} prefetch style={{display: "contents"}}>
+        <Link href={backToProject ? `/namespace/${namespaceIndex}/project/${projectIndex}` : `/namespace/${namespaceIndex}`}
+              prefetch={!backToProject} style={{display: "contents"}}>
             <Button style={{borderRadius: "50rem"}} paddingSize={"xxs"} w={"100%"} variant={"none"} justify={"flex-start"}>
                 <IconArrowLeft size={13}/>
                 <Text>
-                    Go back to workspace
+                    {backToProject ? "Back to project" : "Go back to workspace"}
                 </Text>
             </Button>
         </Link>

@@ -1,0 +1,76 @@
+---
+title: Project files
+description: Browse a project’s folders, upload files, preview documents and manage retention.
+---
+
+Open **Files** in the project explorer. Select a folder on the left to expand it and set the
+destination for uploads and new folders. Select it again to collapse it. You can keep several
+folders open at once. **All files** returns to the project root. Use **Back to project** to leave Files.
+
+## Find and open files
+
+Search filters the current folder by name. Use **Sort files** to order by **Name**, **Size** or
+**Modified**. Selecting the same option reverses the order. Folders stay above files.
+
+Select a filename to open it in the main pane. You can browse other folders while reading.
+Use **Full screen** to hide the explorer and **Escape** to exit full screen or close a preview.
+On narrow screens the preview fills the workspace automatically. **Close** returns to the explorer.
+Browser history and bookmarks preserve the selected folder and file. **Download** saves the original.
+
+- PDFs have page, zoom and fit-to-page controls.
+- Images and browser-supported audio and video open in the preview.
+- Text, CSV, JSON, HTML and SVG display as plain text. Markup and scripts cannot run in the preview.
+- Text previews are limited to 2 MiB. Other previews are limited to 50 MiB.
+  Larger files and unsupported formats are available to download.
+- A pending upload has no downloadable content. An expired file is unavailable even if a link was
+  issued before it expired.
+
+## Upload and organize
+
+Choose **Upload** to select several files or one folder. You can also drop files into the browser.
+**Choose folder** preserves the path of every file relative to the selected folder, including its
+top-level name. Browser folder pickers omit empty directories. Use **New folder** to create those.
+
+Uploads run one file at a time. An optional expiry is entered in local time and applies to the whole
+selection. If an upload fails, successful files stay in the project and the failed files remain in the
+queue for another attempt. **Stop upload** cancels the current transfer and skips the rest.
+
+Files and folders share names within each parent. A name must contain 1–255 characters and cannot be
+blank, `.`, `..` or contain a slash. Duplicate uploads receive a numeric suffix. Rename and move report
+a conflict if the target name is already in use.
+
+Open the actions menu beside a file or folder to rename, move or delete it. Available actions depend
+on project permissions. Files also support **Copy to…** and **Set expiry**. A copy transfers the file
+through the browser and receives a new ID, with the original expiry preserved. Moving and renaming
+keep the ID, so workflows can still resolve the file. Paths change when a parent moves or is renamed.
+
+Deleting a folder permanently deletes its contents, including nested folders. References to deleted
+files stop resolving. The confirmation dialog identifies what will be removed.
+
+## Files in workflows
+
+Select a file parameter in a workflow step to open the project explorer. Choose a stored file or use
+**Upload** to add one to the selected folder, then select **Use file**. A list parameter accepts
+multiple files. The workflow stores file IDs and metadata. It reads the contents when it runs.
+
+Open **Executions** and choose a run. The **Files** row includes input files and files produced by
+steps, even if the workflow returns a path or another value. Select a filename to preview or download
+it. Each open checks the current project permissions and expiry. A deleted file can still appear in
+the recorded run, but its contents are no longer available.
+
+## Local integration
+
+The Files page uses the project storage queries and mutations in Sagittarius. It requests all folder
+pages with `storageFolders(recursive: true)` and loads each folder’s files when first opened.
+The explorer reuses those listings until you choose **Refresh**, make a change or leave Files.
+A refresh updates the root, expanded folders and the selected file’s folder.
+Opening, copying or downloading a file requests a fresh signed URL.
+
+Sculptor forwards `/storage_objects/upload` and `/storage_objects/download` to the storage service.
+The upload target defaults to the origin of `SAGITTARIUS_GRAPHQL_URL`. The download target defaults
+to the upload origin. Set `SAGITTARIUS_UPLOAD_URL` and `SAGITTARIUS_DOWNLOAD_URL` to the full endpoint
+URLs if storage uses another origin. Keep browser requests on the Sculptor origin.
+
+Run `node --test tests/storage*.test.mjs` with a Node version that supports TypeScript stripping.
+For an integration check, upload a nested folder, rename a file, move it back to the root and compare
+its downloaded bytes with the original. Check that a move excludes the source folder and its descendants.

@@ -1,0 +1,18 @@
+.files {
+  flex: none;
+  gap: .625rem;
+  padding: .625rem .875rem;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 70%);
+  overflow-x: auto;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.label { gap: .375rem; }
+
+.name {
+  max-width: min(18rem, 38vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

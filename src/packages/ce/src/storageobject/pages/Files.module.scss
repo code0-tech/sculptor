@@ -1,0 +1,92 @@
+.browser {
+  container-type: inline-size;
+  color: rgb(255 255 255 / 75%);
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  gap: 1.25rem;
+}
+
+.column, .explorer, .viewer, .tree, .entries, .project, .empty, .drop {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow: auto;
+}
+
+.explorer {
+  flex: none;
+  width: clamp(16.5rem, 23%, 22rem);
+  gap: .75rem;
+  min-height: 0;
+}
+
+.entries {
+  flex: 1;
+  gap: .125rem;
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow-x: hidden;
+}
+
+.entry {
+  flex: none;
+  min-height: 2.15rem;
+  border-radius: .6rem;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 2.15rem;
+
+  &[data-target="true"] { background: rgb(255 255 255 / 5%); }
+  &[data-selected="true"] { background: rgb(255 255 255 / 10%); }
+}
+
+@media (hover: hover) {
+  .entry:not(:hover, :focus-within, [data-selected="true"]) .actions:not([data-state="open"]) { opacity: 0; }
+}
+
+.project {
+  flex: none;
+  gap: .25rem;
+  border-top: 1px solid rgb(255 255 255 / 9%);
+  padding-top: .65rem;
+}
+
+.viewer {
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.tree {
+  gap: .125rem;
+  overflow: visible;
+}
+
+.wrap {
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.empty, .drop {
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+}
+
+.drop {
+  position: absolute;
+  inset: .5rem;
+  pointer-events: none;
+}
+
+@container (max-width: 38rem) {
+  .browser[data-viewing="false"] .viewer, .browser[data-viewing="true"] .explorer { display: none; }
+  .explorer { width: 100%; }
+}

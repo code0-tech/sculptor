@@ -12,9 +12,9 @@ import {
 import {ApolloProvider} from "@apollo/client/react";
 import React, {Suspense} from "react";
 import "./global.scss"
-import {setContext} from "@apollo/client/link/context";
+import {SetContextLink} from "@apollo/client/link/context";
 import {ErrorLink} from "@apollo/client/link/error";
-import {useRouter} from "next/navigation";
+import {useRouter, useSelectedLayoutSegment} from "next/navigation";
 import {Toaster} from "sonner";
 import {Error} from "@code0-tech/sagittarius-graphql-types";
 import {Inter} from 'next/font/google'
@@ -142,112 +142,12 @@ const ErrorCodeDescription: Record<string, string> = {
     WRONG_TOTP: "Wrong TOTP code",
 }
 
-/**
- * Root layout component that sets up Apollo Client and error handling
- */
-export default function RootLayout({children}: Readonly<{ children: React.ReactNode }>) {
-
+// A route-group transition (for example login → dashboard) starts a new cache.
+// Updates within the group keep the client, subscriptions and in-flight requests.
+const SessionProvider: React.FC<React.PropsWithChildren> = ({children}) => {
     const router = useRouter()
-
-    /**
-     * Handles error toasts based on error type.
-     */
-    const toastHandler = (error: Error | GraphQLFormattedError) => {
-        console.error("[ERROR]", error)
-        const message = (error && "errorCode" in error)
-            ? (ErrorCodeDescription[(error.errorCode as string)] ?? "Internal error")
-            : "Internal error"
-
-        pictorToast({title: message, color: "error"})
-    }
-
-    /**
-     * Apollo Error Link to handle GraphQL and network errors
-     */
-    const errorLink = new ErrorLink(({error, result, operation, forward}) => {
-        if (error instanceof CombinedGraphQLErrors) {
-            error.errors.forEach((error: GraphQLFormattedError) => {
-                toastHandler(error)
-            })
-            return
-        }
-
-        if (error instanceof ServerError) {
-            const status = error.statusCode;
-            if (status === 401) {
-                localStorage.removeItem("ide_code-zero_session")
-                router.push("/login")
-                return
-            }
-        }
-
-        toastHandler(error)
-    })
-
-    /**
-     * Apollo Auth Middleware to attach session token to headers
-     */
-    const authMiddleware = setContext((_, {headers}) => {
-        let token: string | undefined
-        try {
-            const raw = localStorage.getItem("ide_code-zero_session")
-            token = raw ? JSON.parse(raw)?.token : undefined
-        } catch {
-        }
-
-        return {
-            headers: {
-                ...headers,
-                ...(token ? {authorization: `Session ${token}`} : {}),
-            },
-        }
-    })
-
-
-    /**
-     * Apollo Response Handler Link to process errors in responses
-     */
-    const responseHandlerLink = new ApolloLink((operation, forward) => {
-        if (!forward) return null as any
-        return new Observable((observer) => {
-            const sub = forward(operation).subscribe({
-                next: (result) => {
-
-                    function findErrors(obj: any): Error[] {
-                        if (obj === null || typeof obj !== "object") return []
-
-                        if ("errors" in obj && Array.isArray(obj.errors)) {
-                            return obj.errors
-                        }
-
-                        for (const key of Object.keys(obj)) {
-                            const value = obj[key]
-                            if (value && typeof value === "object") {
-                                const found = findErrors(value)
-                                if (found) return found
-                            }
-                        }
-
-                        return []
-                    }
-
-                    findErrors(result)?.map((error) => toastHandler(error))
-                    observer.next(result);
-                },
-                error: (err) => observer.error(err),
-                complete: () => observer.complete()
-            })
-            return () => sub.unsubscribe()
-        })
-    })
-
-    /**
-     * Apollo Client instance with configured links and cache
-     */
-    const client = React.useMemo(() => {
-        const cable = createConsumer("/cable")
-
-        const getToken = () => {
+    const {client, cable} = React.useMemo(() => {
+        const getToken = (): string | undefined => {
             try {
                 const raw = localStorage.getItem("ide_code-zero_session")
                 return raw ? JSON.parse(raw)?.token : undefined
@@ -256,27 +156,63 @@ export default function RootLayout({children}: Readonly<{ children: React.ReactN
             }
         }
 
-        const hasSubscriptionOperation = ({query: {definitions}}: any) => {
-            return definitions.some(
-                ({kind, operation}: any) => kind === "OperationDefinition" && operation === "subscription"
-            )
+        const toastHandler = (error: Error | GraphQLFormattedError) => {
+            console.error("[ERROR]", error)
+            const message = error && "errorCode" in error
+                ? ErrorCodeDescription[error.errorCode as string] ?? "Internal error"
+                : "Internal error"
+            pictorToast({title: message, color: "error"})
         }
 
+        const errorLink = new ErrorLink(({error}) => {
+            if (error instanceof CombinedGraphQLErrors) {
+                error.errors.forEach(toastHandler)
+                return
+            }
+            if (error instanceof ServerError && error.statusCode === 401) {
+                localStorage.removeItem("ide_code-zero_session")
+                router.push("/login")
+                return
+            }
+            toastHandler(error)
+        })
+
+        const authMiddleware = new SetContextLink(({headers}) => {
+            const token = getToken()
+            return {headers: {...headers, ...(token ? {authorization: `Session ${token}`} : {})}}
+        })
+
+        const responseHandlerLink = new ApolloLink((operation, forward) => new Observable(observer => {
+            const sub = forward(operation).subscribe({
+                next: result => {
+                    // Mutation payloads carry application errors alongside their data.
+                    for (const payload of Object.values(result.data ?? {})) {
+                        if (payload && typeof payload === "object" && "errors" in payload && Array.isArray(payload.errors)) {
+                            payload.errors.forEach(toastHandler)
+                        }
+                    }
+                    observer.next(result)
+                },
+                error: error => observer.error(error),
+                complete: () => observer.complete()
+            })
+            return () => sub.unsubscribe()
+        }))
+
+        const cable = createConsumer("/cable")
         const actionCableLink = new ActionCableLink({
             cable,
             connectionParams: () => {
                 const token = getToken()
                 return token ? {token: `Session ${token}`} : {}
-            },
+            }
         })
-
         const link = ApolloLink.split(
-            hasSubscriptionOperation,
+            operation => operation.operationType === "subscription",
             actionCableLink,
-            ApolloLink.from([errorLink, authMiddleware, responseHandlerLink, new HttpLink({uri: "/graphql"})]),
+            ApolloLink.from([errorLink, authMiddleware, responseHandlerLink, new HttpLink({uri: "/graphql"})])
         )
-
-        return new ApolloClient({
+        const client = new ApolloClient({
             cache: new InMemoryCache(),
             link,
             defaultOptions: {
@@ -285,19 +221,25 @@ export default function RootLayout({children}: Readonly<{ children: React.ReactN
                 mutate: {errorPolicy: "all"},
             },
         })
-    }, [authMiddleware])
+        return {client, cable}
+    }, [router])
 
-    return React.useMemo(() => {
-        return <html suppressHydrationWarning>
+    React.useEffect(() => () => cable.disconnect(), [cable])
+
+    return <ApolloProvider client={client}>
+        <AIGenerationWatcherComponent/>
+        {children}
+    </ApolloProvider>
+}
+
+export default function RootLayout({children}: Readonly<{ children: React.ReactNode }>) {
+    const segment = useSelectedLayoutSegment()
+    return <html suppressHydrationWarning>
         <body className={inter.className}>
-        <Suspense fallback={"loading..."}>
-            <ApolloProvider client={client}>
+            <Suspense fallback={"loading..."}>
                 <Toaster position={"top-center"}/>
-                <AIGenerationWatcherComponent/>
-                {children}
-            </ApolloProvider>
-        </Suspense>
+                <SessionProvider key={segment}>{children}</SessionProvider>
+            </Suspense>
         </body>
-        </html>
-    }, [client, children])
+    </html>
 }

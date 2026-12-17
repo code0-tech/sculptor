@@ -1,0 +1,6 @@
+mutation storageObjectExpiry($id: StorageObjectID!, $expiresAt: Time) {
+    storageObjectsUpdate(input: {id: $id, expiresAt: $expiresAt}) {
+        errors { ...on Error { errorCode } }
+        storageObject { id }
+    }
+}

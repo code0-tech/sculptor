@@ -1,0 +1,9 @@
+#import "../fragments/StorageObject.fragment.graphql"
+
+query StorageObjectById($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $id: StorageObjectID!) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            storageObject(id: $id) { ...StorageObjectFields }
+        }
+    }
+}

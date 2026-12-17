@@ -28,7 +28,8 @@ export class ApplicationService extends ReactiveArrayService<Application> {
 
         const application = super.get(0)
 
-        if (!application) {
+        // The relative GraphQL endpoint is available after hydration, including on login pages.
+        if (!application && typeof window !== "undefined") {
             this.client.query<Query>({
                 query: applicationQuery
             }).then(res => {

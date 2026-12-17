@@ -24,6 +24,7 @@ export const FlowExecutionWatcherComponent: React.FC<FlowExecutionWatcherCompone
 
     useSubscription<Subscription>(flowExecutionSubscription, {
         variables: {flowId},
+        fetchPolicy: "no-cache",
         onData: async (data) => {
             const executionIdentifier = data.data.data?.namespacesProjectsFlowsExecution?.executionIdentifier
             if (!executionIdentifier) return

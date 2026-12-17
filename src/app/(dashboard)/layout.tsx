@@ -56,6 +56,7 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
     const client = useApolloClient()
     const pathname = usePathname()
     const params = useParams()
+    const isFilesPage = !!params.projectId && pathname.endsWith("/files")
     const currentSession = useUserSession()
 
     const graphqlClient = React.useMemo(() => new GraphqlClient(client), [client])
@@ -69,9 +70,8 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
         return () => window.removeEventListener("popstate", recordNavigation)
     }, [])
 
-    const namespaceIndex = params.namespaceId as any as number
-    const projectIndex = params.projectId as any as number
-    const flowIndex = params.flowId as any as number
+    const namespaceIndex = Number(params.namespaceId)
+    const projectIndex = Number(params.projectId)
     const namespaceId: Namespace['id'] = `gid://sagittarius/Namespace/${namespaceIndex}`
     const projectId: NamespaceProject['id'] = `gid://sagittarius/NamespaceProject/${projectIndex}`
 
@@ -87,69 +87,86 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
     const functions = usePersistentReactiveArrayService<FunctionDefinition, FunctionService>(`dashboard::functions::${currentSession?.id}`, (store) => new FunctionService(graphqlClient, store))
     const datatype = usePersistentReactiveArrayService<DataType, DatatypeService>(`dashboard::datatypes::${currentSession?.id}`, (store) => new DatatypeService(graphqlClient, store))
     const flowtype = usePersistentReactiveArrayService<FlowType, FlowTypeService>(`dashboard::flowtypes::${currentSession?.id}`, (store) => new FlowTypeService(graphqlClient, store))
-    const module = usePersistentReactiveArrayService<RuntimeModule, ModuleService>(`dashboard::modules::${currentSession?.id}`, (store) => new ModuleService(graphqlClient, store))
+    const modules = usePersistentReactiveArrayService<RuntimeModule, ModuleService>(`dashboard::modules::${currentSession?.id}`, (store) => new ModuleService(graphqlClient, store))
     const ai = usePersistentReactiveArrayService<Model, AIService>(`dashboard::ai::${currentSession?.id}`, (store) => new AIService(graphqlClient, store))
     const usage = usePersistentReactiveArrayService<UsageEntry, UsageService>(`dashboard::usage::${currentSession?.id}`, (store) => new UsageService(graphqlClient, store))
 
-    const runtimeId = React.useMemo(() => project[1].getById(projectId, {namespaceId})?.primaryRuntime?.id, [projectId, project[0], namespaceId])
+    const [projectStore, projectService] = project
+    const [, flowService] = flow
+    const [, functionService] = functions
+    const [, datatypeService] = datatype
+    const [, flowTypeService] = flowtype
+    const [, moduleService] = modules
+    const loadWorkflows = !!currentSession && !!params.namespaceId && !!params.projectId && !isFilesPage
+    const runtimeId = React.useMemo(() => loadWorkflows
+        ? projectStore.find(item => item.payload.id === projectId)?.payload.primaryRuntime?.id : undefined,
+        [loadWorkflows, projectStore, projectId])
 
     React.useEffect(() => {
-        if (!currentSession || !namespaceId || !projectId) return
+        if (loadWorkflows) projectService.values({namespaceId})
+    }, [loadWorkflows, projectService, namespaceId])
 
-        flow[1].values({namespaceId, projectId})
-        functions[1].values({namespaceId, projectId, runtimeId})
-        datatype[1].values({namespaceId, projectId, runtimeId})
-        flowtype[1].values({namespaceId, projectId, runtimeId})
-        module[1].values({namespaceId, projectId, runtimeId})
-    }, [runtimeId, namespaceId, projectId, currentSession, flow, functions, datatype, flowtype])
+    // Service instances are stable. Store tuples change whenever any dashboard data arrives.
+    React.useEffect(() => {
+        if (!loadWorkflows) return
+        flowService.values({namespaceId, projectId})
+        functionService.values({namespaceId, projectId, runtimeId})
+        datatypeService.values({namespaceId, projectId, runtimeId})
+        flowTypeService.values({namespaceId, projectId, runtimeId})
+        moduleService.values({namespaceId, projectId, runtimeId})
+    }, [loadWorkflows, runtimeId, namespaceId, projectId, flowService, functionService, datatypeService, flowTypeService, moduleService])
 
     const isAddLicensePage = pathname === '/licenses/add'
+    // The session is browser-only. Wait for it before mounting services that query /graphql.
+    if (currentSession === undefined) return null
 
     return <ContextStoreProvider
-        services={[application, user, organization, member, namespace, runtime, project, role, flow, functions, datatype, flowtype, module, ai, usage]}>
+        services={[application, user, organization, member, namespace, runtime, project, role, flow, functions, datatype, flowtype, modules, ai, usage]}>
         <ApplicationMiddlewareComponent>
             <MfaProviderComponent>
                 <FullScreen bg={"var(--primary)"}>
-                    <div style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        transform: "scaleX(-1)",
-                        height: "50%",
-                        opacity: "0.25"
-                    }}>
+                    {!isFilesPage && <>
                         <div style={{
                             position: "absolute",
-                            top: "0",
+                            top: 0,
                             left: 0,
                             width: "100%",
+                            transform: "scaleX(-1)",
+                            height: "50%",
+                            opacity: "0.25"
+                        }}>
+                            <div style={{
+                                position: "absolute",
+                                top: "0",
+                                left: 0,
+                                width: "100%",
+                                height: "100%",
+                                background: "radial-gradient(circle at top right,rgba(25, 24, 37, 0) 0%, var(--primary) 35%)",
+                                zIndex: "1",
+                                WebkitBackdropFilter: "blur(5rem)",
+                            }}/>
+                            <AuroraBackground/>
+
+                        </div>
+
+                        <div style={{
+                            position: "absolute",
+                            top: 0,
+                            right: 0,
+                            width: "100%",
+                            transform: "",
                             height: "100%",
-                            background: "radial-gradient(circle at top right,rgba(25, 24, 37, 0) 0%, var(--primary) 35%)",
-                            zIndex: "1",
-                            WebkitBackdropFilter: "blur(5rem)",
-                        }}/>
-                        <AuroraBackground/>
+                            opacity: "0.25",
+                            filter: "blur(5rem)",
+                        }}>
+                            <AuroraBackground/>
 
-                    </div>
-
-                    <div style={{
-                        position: "absolute",
-                        top: 0,
-                        right: 0,
-                        width: "100%",
-                        transform: "",
-                        height: "100%",
-                        opacity: "0.25",
-                        filter: "blur(5rem)",
-                    }}>
-                        <AuroraBackground/>
-
-                    </div>
+                        </div>
+                    </>}
                     <Layout p={1} showLayoutSplitter={false} layoutGap={32}
                             leftContent={<ApplicationNavigationView/>}>
                         <Layout showLayoutSplitter={false} layoutGap={32}
-                                leftContent={!isAddLicensePage ? <div style={{
+                                leftContent={!isAddLicensePage && !isFilesPage ? <div style={{
                                     height: "100%",
                                     boxSizing: "border-box",
                                     maxWidth: "20vw"

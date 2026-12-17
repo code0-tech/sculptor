@@ -15,6 +15,7 @@ query FlowExecutionResult (
                     id
                     createdAt
                     updatedAt
+                    executionIdentifier
                     startedAt
                     finishedAt
                     input

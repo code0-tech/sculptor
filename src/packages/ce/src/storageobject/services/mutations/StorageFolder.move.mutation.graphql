@@ -1,0 +1,19 @@
+#import "../fragments/StorageFolder.fragment.graphql"
+
+# parentId must always be passed as a variable: null explicitly moves the folder to the project root
+mutation storageFolderMove($id: StorageFolderID!, $parentId: StorageFolderID) {
+    storageFoldersUpdate(input: {id: $id, parentId: $parentId}) {
+        errors {
+            ...on Error {
+                errorCode
+                details {
+                    ...on ActiveModelError { attribute type }
+                    __typename
+                }
+            }
+        }
+        storageFolder {
+            ...StorageFolderFields
+        }
+    }
+}

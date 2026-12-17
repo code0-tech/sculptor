@@ -3,7 +3,7 @@
 import {Button, Flex,} from "@code0-tech/pictor";
 import React from "react";
 import {IconPencilFilled, IconPlayerPlayFilled} from "@tabler/icons-react";
-import {useParams} from "next/navigation";
+import {useParams, useSearchParams} from "next/navigation";
 import {Flow, Namespace, NamespaceProject} from "@code0-tech/sagittarius-graphql-types";
 import {FlowBuilderComponent} from "@edition/flow/components/builder/FlowBuilderComponent";
 import {FunctionFilesComponent} from "@edition/function/components/files/FunctionFilesComponent";
@@ -32,10 +32,16 @@ export default function Page() {
     const flowIndex = params.flowId as any as number
     const flowId: Flow['id'] = `gid://sagittarius/Flow/${flowIndex}`
 
+    const requestedTab = useSearchParams().get("tab")
+    const setTab = useFlowViewStore(s => s.setTab)
     const tab = useFlowViewStore(s => s.tab)
     const toggleTab = useFlowViewStore(s => s.toggleTab)
     const setSelectNode = useFlowViewStore(s => s.setSelectNode)
     const reactFlow = useReactFlow()
+
+    React.useEffect(() => {
+        if (requestedTab === "execution") setTab("execution")
+    }, [flowId, requestedTab, setTab])
 
     useHotkeys('shift+1', (keyboardEvent) => {
         toggleTab("file")
@@ -81,12 +87,12 @@ export default function Page() {
         <FlowExecutionAnimationView/>
         <Layout layoutGap={16} showLayoutSplitter={false} rightContent={
             <Flex data-qa-selector={"flow-builder-tabs"} style={{flexDirection: "column", gap: "0.7rem"}}>
-                <Button aria-selected={tab === "file"}
+                <Button aria-label="Edit step" title="Edit step" aria-selected={tab === "file"}
                         onClick={() => toggleTab("file")} variant={"none"}
                         p={0.5}>
                     <IconPencilFilled color={"#fff"} size={16}/>
                 </Button>
-                <Button aria-selected={tab === "execution"}
+                <Button aria-label="Executions" title="Executions" aria-selected={tab === "execution"}
                         onClick={() => toggleTab("execution")}
                         variant={"none"}
                         p={0.5}>

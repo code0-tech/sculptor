@@ -1,0 +1,16 @@
+mutation storageObjectDelete($id: StorageObjectID!) {
+    storageObjectsDelete(input: {id: $id}) {
+        errors {
+            ...on Error {
+                errorCode
+                details {
+                    ...on ActiveModelError { attribute type }
+                    __typename
+                }
+            }
+        }
+        storageObject {
+            id
+        }
+    }
+}

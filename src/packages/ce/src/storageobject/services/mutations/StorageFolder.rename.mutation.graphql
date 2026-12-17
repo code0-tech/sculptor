@@ -1,0 +1,18 @@
+#import "../fragments/StorageFolder.fragment.graphql"
+
+mutation storageFolderRename($id: StorageFolderID!, $name: String!) {
+    storageFoldersUpdate(input: {id: $id, name: $name}) {
+        errors {
+            ...on Error {
+                errorCode
+                details {
+                    ...on ActiveModelError { attribute type }
+                    __typename
+                }
+            }
+        }
+        storageFolder {
+            ...StorageFolderFields
+        }
+    }
+}

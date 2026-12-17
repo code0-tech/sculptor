@@ -44,6 +44,7 @@ import {
     useStore,
     withAlpha
 } from "@code0-tech/pictor";
+import {FlowExecutionFilesComponent} from "@edition/flow/components/FlowExecutionFilesComponent"
 import {FlowService} from "@edition/flow/services/Flow.service";
 import {IconPlayerPlayFilled, IconPlus} from "@tabler/icons-react";
 import {
@@ -142,7 +143,7 @@ export const FlowExecutionResultView: React.FC = () => {
     )
 
     const flowExecutionResults = React.useMemo(
-        () => [...(flow?.executionResults?.nodes ?? [])]?.reverse() ?? [],
+        () => [...(flow?.executionResults?.nodes ?? [])].sort((a, b) => Number(b?.startedAt) - Number(a?.startedAt)),
         [flow?.executionResults?.nodes]
     )
 
@@ -156,16 +157,12 @@ export const FlowExecutionResultView: React.FC = () => {
     React.useEffect(() => {
         const currentIds = pendingExecutions.map(execution => execution.executionIdentifier)
         const newlyAdded = currentIds.find(id => !previousPendingRef.current.includes(id))
-        if (newlyAdded) setActiveTab(newlyAdded)
         previousPendingRef.current = currentIds
-    }, [pendingExecutions])
-
-    React.useEffect(() => {
-        const stillPending = pendingExecutions.some(execution => execution.executionIdentifier === activeTab)
-        const isResult = flowExecutionResults.some(result => result?.id === activeTab)
-        if (!stillPending && !isResult) {
-            setActiveTab(flowExecutionResults[0]?.id ?? undefined)
-        }
+        if (newlyAdded) return setActiveTab(newlyAdded)
+        if (currentIds.includes(activeTab ?? "") || flowExecutionResults.some(result => result?.id === activeTab)) return
+        const completed = activeTab ? flowExecutionResults.find(result =>
+            (result as {executionIdentifier?: string} | null)?.executionIdentifier === activeTab) : undefined
+        setActiveTab(completed?.id ?? currentIds.at(-1) ?? flowExecutionResults[0]?.id ?? undefined)
     }, [pendingExecutions, flowExecutionResults, activeTab, setActiveTab])
 
     React.useEffect(() => () => setActiveTab(undefined), [setActiveTab])
@@ -267,8 +264,7 @@ export const FlowExecutionResultView: React.FC = () => {
 
     return <>
         <FileTabs
-            value={activeTab}
-            defaultValue={flowExecutionResults?.[0]?.id ?? undefined}
+            value={activeTab ?? flowExecutionResults[0]?.id ?? ""}
             onValueChange={(value) => {
                 setActiveTab(value)
             }}
@@ -321,12 +317,7 @@ export const FlowExecutionResultView: React.FC = () => {
                                     </Flex>
                                 </FileTabsTrigger>
                             ))}
-                            {Array.from(ganttItems).sort(([idA], [idB]) => {
-                                const createdAtA = flowExecutionResults.find(execution => execution?.id === idA)?.createdAt
-                                const createdAtB = flowExecutionResults.find(execution => execution?.id === idB)?.createdAt
-
-                                return new Date(createdAtB ?? 0).getTime() - new Date(createdAtA ?? 0).getTime()
-                            })?.map(([id, items]) => {
+                            {Array.from(ganttItems).map(([id]) => {
 
                                 const execution = flowExecutionResults.find(execution => execution?.id === id)
 
@@ -381,10 +372,14 @@ export const FlowExecutionResultView: React.FC = () => {
                     ))}
                     {
                         ganttItems.size > 0 ? Array.from(ganttItems)?.map(([id, items]) => {
+                            const execution = flowExecutionResults.find(result => result?.id === id)
                             return <FileTabsContent h={"100%"}
                                                     p={"0"}
                                                     value={id!}
                                                     key={id}>
+                                <Flex h="100%" mih="0" miw="0" style={{flexDirection: "column"}}>
+                                    {execution && activeTab === id && <FlowExecutionFilesComponent key={id} execution={execution}/>}
+                                    <Flex flex={1} mih="0" miw="0" style={{flexDirection: "column"}}>
                                 <Gantt step={0.15} stepWidth={"50px"} rowHeight={"50px"} items={items} start={0}>
                                     {(item) => {
 
@@ -548,6 +543,8 @@ export const FlowExecutionResultView: React.FC = () => {
                                         }
                                     }}
                                 </Gantt>
+                                    </Flex>
+                                </Flex>
                             </FileTabsContent>
                         }) : pendingExecutions.length > 0 ? null : (
                             <Flex align={"center"} justify={"center"} h={"100%"}

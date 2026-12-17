@@ -31,6 +31,7 @@ import {
 import {GraphqlClient} from "@core/util/graphql-client";
 import flowsQuery from "@edition/flow/services/queries/Flows.query.graphql";
 import flowQuery from "@edition/flow/services/queries/Flow.query.graphql";
+import flowValidationStatusQuery from "@edition/flow/services/queries/FlowValidationStatus.query.graphql";
 import flowExecutionResultQuery from "@edition/flow/services/queries/FlowExecutionResult.query.graphql";
 import flowCreateMutation from "@edition/flow/services/mutations/Flow.create.mutation.graphql";
 import flowDeleteMutation from "@edition/flow/services/mutations/Flow.delete.mutation.graphql";
@@ -786,14 +787,10 @@ export class FlowService extends ReactiveArrayService<FlowView, FlowDependencies
             const flow = this.values().find(f => f.id === flowId)
             const flowInput = this.getPayloadById(flowId)
 
-            if (!flow || !flowInput || !flowId) return Promise.reject()
-
-            await this.flowUpdate({
-                flowId: flowId,
-                flowInput: flowInput
-            })
-
             this.flowUpdateQueue.splice(this.flowUpdateQueue.indexOf(flowId), 1)
+            // A manual execution may have already saved this revision.
+            if (!flow?.editedAt || !flowInput || !flowId) return
+            await this.flowUpdate({flowId, flowInput})
         }, 1000 * 60) // 1 min
     }
 
@@ -904,12 +901,33 @@ export class FlowService extends ReactiveArrayService<FlowView, FlowDependencies
                 })
             } else {
                 flow.updatedAt = new Date().toISOString()
+                flow.validationStatus = result.data.namespacesProjectsFlowsUpdate.flow.validationStatus
                 flow.editedAt = undefined
                 this.set(flowIndex, new View(flow))
             }
         }
 
         return result.data?.namespacesProjectsFlowsUpdate ?? undefined
+    }
+
+    // A successful save only queues validation. Running immediately can execute the old file reference.
+    async waitForValidation(flowId: FlowView["id"], signal: AbortSignal) {
+        const flow = this.getById(flowId)
+        if (!flow?.project?.id || !flow.project.namespace?.id) throw new Error("Couldn’t load the workflow.")
+        const variables = {flowId, projectId: flow.project.id, namespaceId: flow.project.namespace.id}
+        const deadline = Date.now() + 30000
+        while (Date.now() < deadline) {
+            signal.throwIfAborted()
+            const response = await this.client.query<Query>({
+                query: flowValidationStatusQuery, variables, fetchPolicy: "no-cache"
+            })
+            signal.throwIfAborted()
+            const status = response.data?.namespace?.project?.flow?.validationStatus
+            if (status === "VALID") return
+            if (status !== "UNVALIDATED") throw new Error("Check the workflow parameters before running.")
+            await new Promise(resolve => setTimeout(resolve, 500))
+        }
+        throw new Error("Validation is still in progress. Try again in a moment.")
     }
 
     async triggerExecution(payload: NamespacesProjectsFlowsTriggerExecutionInput): Promise<NamespacesProjectsFlowsTriggerExecutionPayload | undefined> {

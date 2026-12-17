@@ -1,0 +1,9 @@
+query FlowValidationStatus($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $flowId: FlowID!) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            flow(id: $flowId) {
+                validationStatus
+            }
+        }
+    }
+}

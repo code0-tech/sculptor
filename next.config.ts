@@ -3,6 +3,8 @@ import path from "node:path";
 
 const EDITION = process.env.EDITION ?? "ce";
 const SAGITTARIUS_GRAPHQL_URL = process.env.SAGITTARIUS_GRAPHQL_URL ?? 'http://localhost:3010/graphql';
+const SAGITTARIUS_UPLOAD_URL = process.env.SAGITTARIUS_UPLOAD_URL ?? new URL('/storage_objects/upload', SAGITTARIUS_GRAPHQL_URL).toString();
+const SAGITTARIUS_DOWNLOAD_URL = process.env.SAGITTARIUS_DOWNLOAD_URL ?? new URL('/storage_objects/download', SAGITTARIUS_UPLOAD_URL).toString();
 const SAGITTARIUS_CABLE_URL = process.env.SAGITTARIUS_CABLE_URL ?? 'http://localhost:3010/cable';
 
 const nextConfig: NextConfig = {
@@ -32,7 +34,7 @@ const nextConfig: NextConfig = {
     // Enable React Compiler in production builds only. In dev it forces a
     // per-file Babel pass (the compiler is a Babel plugin) which is the
     // dominant cost of Turbopack dev compile time and memory here.
-    reactCompiler: true,
+    reactCompiler: process.env.NODE_ENV === "production",
     // Rewrite barrel imports from the code0 UI packages into direct submodule
     // imports. Without this, each of the ~186 files importing from
     // "@code0-tech/pictor" pulls the entire dist/index.js barrel (~364 modules)
@@ -65,6 +67,10 @@ const nextConfig: NextConfig = {
             {
                 source: '/graphql',
                 destination: SAGITTARIUS_GRAPHQL_URL // Proxy to Backend
+            },
+            {
+                source: '/storage_objects/download',
+                destination: SAGITTARIUS_DOWNLOAD_URL
             },
             {
                 source: '/cable',

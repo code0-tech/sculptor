@@ -1,0 +1,13 @@
+fragment StorageObjectFields on StorageObject {
+    id
+    fileName
+    contentType
+    byteSize
+    checksum
+    status
+    origin
+    expiresAt
+    createdAt
+    updatedAt
+    userAbilities { deleteStorageObject updateStorageObject }
+}

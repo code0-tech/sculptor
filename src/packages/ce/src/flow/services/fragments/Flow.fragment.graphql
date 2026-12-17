@@ -353,6 +353,7 @@ fragment Flow on Flow {
             id
             createdAt
             updatedAt
+            executionIdentifier
             startedAt
             finishedAt
             input

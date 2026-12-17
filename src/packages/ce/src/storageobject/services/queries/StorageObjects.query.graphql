@@ -1,0 +1,23 @@
+#import "../fragments/StorageObject.fragment.graphql"
+
+query StorageObjects($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $folderId: StorageFolderID, $first: Int!, $after: String) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            id
+            userAbilities {
+                createStorageObject
+            }
+            storageObjects(folderId: $folderId, first: $first, after: $after) {
+                __typename
+                count
+                nodes {
+                    ...StorageObjectFields
+                }
+                pageInfo {
+                    endCursor
+                    hasNextPage
+                }
+            }
+        }
+    }
+}

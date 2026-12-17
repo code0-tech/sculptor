@@ -1,0 +1,62 @@
+.viewer {
+  container-type: inline-size;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 1rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.viewer[data-expanded="true"], .viewer:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  padding: clamp(.5rem, 2vw, 1.5rem);
+  background: var(--primary, #070514);
+}
+
+.header {
+  align-items: center;
+  gap: .5rem;
+  flex: none;
+}
+
+.title {
+  flex-direction: column;
+  gap: .15rem;
+}
+
+.details { display: inline; }
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  line-height: 1.6;
+  tab-size: 4;
+}
+
+.paper {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.paper canvas {
+  display: block;
+  flex: none;
+  margin: auto;
+  height: auto;
+}
+
+.controls {
+  gap: .375rem;
+  flex: none;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 32rem) {
+  .header, .controls { gap: .125rem; }
+  .downloadLabel, .details { display: none; }
+}

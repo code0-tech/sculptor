@@ -4,12 +4,12 @@ import {
     Dialog,
     DialogClose,
     DialogContent,
+    DialogTitle,
     DialogOverlay,
     DialogPortal,
     Flex,
     getSize,
     Spacing,
-    Text,
     useService,
     useStore
 } from "@code0-tech/pictor";
@@ -60,7 +60,7 @@ export const FlowExecuteDialogComponent: React.FC<FlowExecuteDialogComponentProp
         [flow?.type?.id, namespaceId, projectId, project?.primaryRuntime?.id, flowTypeStore]
     )
 
-    const contentViews: Record<string, React.FC> = {
+    const contentViews: Record<string, React.FC<{onExecuted?: () => void}>> = {
         default: FlowExecuteDefaultView,
         REST: FlowExecuteWebhookView,
         "ai::openai::server": FlowExecuteOpenAiView,
@@ -71,11 +71,11 @@ export const FlowExecuteDialogComponent: React.FC<FlowExecuteDialogComponentProp
     return <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogPortal>
             <DialogOverlay/>
-            <DialogContent>
+            <DialogContent aria-describedby={undefined}>
                 <Flex align={"center"} justify={"space-between"} style={{gap: getSize("sm")}}>
-                    <Text size={"lg"} hierarchy={"primary"} ta={"left"}>
+                    <DialogTitle>
                         Manually execute / test your workflow
-                    </Text>
+                    </DialogTitle>
                     <DialogClose asChild>
                         <Button variant={"none"} style={{padding: getSize("xs")}}>
                             <IconX size={16}/>
@@ -83,7 +83,7 @@ export const FlowExecuteDialogComponent: React.FC<FlowExecuteDialogComponentProp
                     </DialogClose>
                 </Flex>
                 <Spacing spacing={"xl"}/>
-                <ContentView/>
+                <ContentView onExecuted={() => onOpenChange?.(false)}/>
             </DialogContent>
         </DialogPortal>
     </Dialog>

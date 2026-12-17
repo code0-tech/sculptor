@@ -12,7 +12,7 @@ import {Flow, Namespace, NamespaceProject} from "@code0-tech/sagittarius-graphql
 import {useParams} from "next/navigation";
 import {FlowExecuteDefaultView} from "@edition/flow/views/FlowExecuteDefaultView";
 
-export const FlowExecuteWebhookView: React.FC = () => {
+export const FlowExecuteWebhookView: React.FC<{onExecuted?: () => void}> = ({onExecuted}) => {
 
     const params = useParams()
 
@@ -151,7 +151,7 @@ export const FlowExecuteWebhookView: React.FC = () => {
                 <Spacing spacing={"xl"}/>
             </>
         )}
-        <FlowExecuteDefaultView/>
+        <FlowExecuteDefaultView onExecuted={onExecuted}/>
     </>
 
 }

@@ -21,7 +21,7 @@ export function middleware(request: NextRequest) {
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob: ${supportUrl};
         font-src 'self' data:;
-        media-src 'self';
+        media-src 'self' blob:;
         frame-src 'self';
         object-src 'none';
         base-uri 'self';
@@ -35,5 +35,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/((?!api|_next/static|_next/image|favicon.ico|graphql).*)'],
+    // Let uploads stream to the storage endpoint without Next's 10 MiB middleware buffer.
+    matcher: ['/((?!api|_next/static|_next/image|favicon.ico|graphql|storage_objects/upload).*)'],
 }

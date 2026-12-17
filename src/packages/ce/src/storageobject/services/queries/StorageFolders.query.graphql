@@ -1,0 +1,12 @@
+#import "../fragments/StorageFolder.fragment.graphql"
+
+query StorageFolders($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $first: Int!, $after: String) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            storageFolders(recursive: true, first: $first, after: $after) {
+                nodes { ...StorageFolderFields }
+                pageInfo { endCursor hasNextPage }
+            }
+        }
+    }
+}

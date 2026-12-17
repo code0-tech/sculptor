@@ -1,0 +1,7 @@
+query StorageObjectDownload($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $id: StorageObjectID!) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            storageObject(id: $id) { downloadUrl }
+        }
+    }
+}

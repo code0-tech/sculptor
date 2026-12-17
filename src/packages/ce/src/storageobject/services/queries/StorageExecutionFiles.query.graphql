@@ -1,0 +1,17 @@
+#import "../fragments/StorageObject.fragment.graphql"
+
+query StorageExecutionFiles($namespaceId: NamespaceID!, $projectId: NamespaceProjectID!, $flowId: FlowID!,
+    $executionIdentifier: String!, $first: Int!, $after: String) {
+    namespace(id: $namespaceId) {
+        project(id: $projectId) {
+            flow(id: $flowId) {
+                executionResult(executionIdentifier: $executionIdentifier) {
+                    outputFiles(first: $first, after: $after) {
+                        nodes { ...StorageObjectFields }
+                        pageInfo { endCursor hasNextPage }
+                    }
+                }
+            }
+        }
+    }
+}

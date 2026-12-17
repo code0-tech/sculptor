@@ -27,6 +27,7 @@ import {InputWrapperProps} from "@code0-tech/pictor/dist/components/form/InputWr
 import {DataTypeNumberInputComponent} from "@edition/datatype/components/inputs/number/DataTypeNumberInputComponent";
 import {DataTypeDateInputComponent} from "@edition/datatype/components/inputs/date/DataTypeDateInputComponent";
 import {DataTypeColorInputComponent} from "@edition/datatype/components/inputs/color/DataTypeColorInputComponent";
+import {fileInput} from "@edition/datatype/utils/DataType.fileInput.util";
 import {DataTypeFileInputComponent} from "@edition/datatype/components/inputs/file/DataTypeFileInputComponent";
 import {DataTypeJSONInputComponent} from "@edition/datatype/components/inputs/json/DataTypeJSONInputComponent";
 import {DataTypeGenericInputComponent} from "@edition/datatype/components/inputs/generic/DataTypeGenericInputComponent";
@@ -91,6 +92,11 @@ export const DataTypeInputComponent: React.FC<DataTypeInputComponentProps> = (pr
                     schema={schema}
                     {...rest}
                 />
+            }
+
+            const fileSchema = fileInput(schema)
+            if (fileSchema) {
+                return <DataTypeFileInputComponent schema={fileSchema} suggestions={suggestions} {...rest}/>
             }
 
             switch (inputName) {

@@ -1,5 +1,5 @@
 import React from "react";
-import {Button, DialogClose, Spacing, Text, useForm, useService, useStore} from "@code0-tech/pictor";
+import {Button, Spacing, Text, useForm, useService, useStore} from "@code0-tech/pictor";
 import {Flow, LiteralValue, Namespace, NamespaceProject} from "@code0-tech/sagittarius-graphql-types";
 import {useParams} from "next/navigation";
 import {FlowService} from "@edition/flow/services/Flow.service";
@@ -12,7 +12,11 @@ import {Schema} from "@code0-tech/triangulum";
 import {useDefaultValue} from "@edition/datatype/hooks/DataType.defaultValue.hook";
 import {isVoidType} from "@edition/datatype/utils/DataType.isVoidType.util";
 
-export const FlowExecuteDefaultView: React.FC = () => {
+export const FlowExecuteDefaultView: React.FC<{onExecuted?: () => void}> = ({onExecuted}) => {
+    const [running, setRunning] = React.useState(false)
+    const [failure, setFailure] = React.useState<string>()
+    const request = React.useRef<AbortController | null>(null)
+    React.useEffect(() => () => request.current?.abort(), [])
 
     const params = useParams()
 
@@ -71,31 +75,34 @@ export const FlowExecuteDefaultView: React.FC = () => {
 
     const onExecute = React.useCallback(async () => {
         const runtimeId = project?.primaryRuntime?.id
-        if (!runtimeId) return
-
-        const edited = !!flow?.editedAt && new Date(flow.updatedAt ?? Date.now()).getTime() != new Date(flow.editedAt).getTime()
-        if (edited) {
-            const flowInput = flowService.getPayloadById(flowId)
-            if (flowInput) await flowService.flowUpdate({flowInput, flowId: flowId!})
+        if (!runtimeId || !flow || running) return
+        const controller = new AbortController()
+        request.current = controller
+        setRunning(true)
+        setFailure(undefined)
+        try {
+            if (flow.editedAt) {
+                const flowInput = flowService.getPayloadById(flowId)
+                const saved = flowInput && await flowService.flowUpdate({flowInput, flowId})
+                if (!saved?.flow || saved.errors?.length) throw new Error("Couldn’t save the workflow. Check the edited step.")
+            }
+            await flowService.waitForValidation(flowId, controller.signal)
+            const payload = await flowService.triggerExecution({
+                flowId,
+                runtimeId,
+                input: values.input?.value ?? defaultInput?.value ?? null,
+            })
+            const executionIdentifier = payload?.executionIdentifier
+            if (payload?.errors?.length || !executionIdentifier) throw new Error("Couldn’t start the workflow. Check the runtime connection.")
+            addExecution({executionIdentifier, flowId, namespaceId, projectId})
+            openTab("execution")
+            onExecuted?.()
+        } catch (error) {
+            if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : "Couldn’t start the workflow.")
+        } finally {
+            setRunning(false)
         }
-
-        const payload = await flowService.triggerExecution({
-            flowId: flowId!,
-            runtimeId,
-            input: (values.input?.value ?? defaultInput?.value ?? null) as any,
-        })
-
-        if ((payload?.errors?.length ?? 0) > 0 || !payload?.executionIdentifier) return
-
-        addExecution({
-            executionIdentifier: payload.executionIdentifier,
-            flowId,
-            namespaceId,
-            projectId,
-        })
-
-        openTab("execution")
-    }, [project?.primaryRuntime?.id, flow?.editedAt, flow?.updatedAt, flowService, flowId, values.input, defaultInput, addExecution, namespaceId, projectId, openTab])
+    }, [project?.primaryRuntime?.id, flow, running, flowService, flowId, values.input, defaultInput, addExecution, namespaceId, projectId, openTab, onExecuted])
 
     return <div data-qa-selector={"flow-builder-manual-execution-form"}>
         {triggerSchema && !isVoidType(triggerSchema.type) && (
@@ -113,17 +120,10 @@ export const FlowExecuteDefaultView: React.FC = () => {
                 <Spacing spacing={"xl"}/>
             </>
         )}
-        <DialogClose asChild>
-            <Button onClick={onExecute}
-                    w={"100%"}
-                    disabled={!project?.primaryRuntime?.id}
-                    color={"tertiary"}
-                    data-qa-selector={"flow-builder-manual-execution-trigger"}>
-                <Text>
-                    Manually execute workflow
-                </Text>
-            </Button>
-        </DialogClose>
+        {failure && <Text role="alert">{failure}</Text>}
+        <Button onClick={onExecute} w="100%" disabled={running || !project?.primaryRuntime?.id}
+                color="tertiary" data-qa-selector="flow-builder-manual-execution-trigger">
+            <Text>{running ? "Preparing execution…" : "Manually execute workflow"}</Text>
+        </Button>
     </div>
-
 }
