@@ -30,6 +30,8 @@ export class StorageObjectService {
     private async project<T>(query: DocumentNode, variables: Record<string, unknown>): Promise<T> {
         const result = await this.client.query<ProjectQuery<T>>({
             query, fetchPolicy: "no-cache", errorPolicy: "none",
+            // A reload after a change must not join a request that was sent before it.
+            context: {queryDeduplication: false},
             variables: {namespaceId: this.namespaceId, projectId: this.projectId, ...variables}
         })
         const project = result.data?.namespace?.project

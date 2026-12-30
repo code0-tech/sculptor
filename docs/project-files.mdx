@@ -3,19 +3,18 @@ title: Project files
 description: Browse a project’s folders, upload files, preview documents and manage retention.
 ---
 
-Open **Files** in the project explorer. Select a folder on the left to expand it and set the
-destination for uploads and new folders. Select it again to collapse it. You can keep several
-folders open at once. **All files** returns to the project root. Use **Back to project** to leave Files.
+Open **Files** in the project explorer. The files open beside the workflow list as a grid of icons.
+Select a folder to go into it, or use the path above the grid to go back up. The open folder is the
+destination for uploads and new folders.
 
 ## Find and open files
 
 Search filters the current folder by name. Use **Sort files** to order by **Name**, **Size** or
 **Modified**. Selecting the same option reverses the order. Folders stay above files.
 
-Select a filename to open it in the main pane. You can browse other folders while reading.
-Use **Full screen** to hide the explorer and **Escape** to exit full screen or close a preview.
-On narrow screens the preview fills the workspace automatically. **Close** returns to the explorer.
-Browser history and bookmarks preserve the selected folder and file. **Download** saves the original.
+Select a file to open it in place of the grid. **Close** or **Escape** returns to the same folder.
+Use **Full screen** to hide the rest of the project.
+Browser history and bookmarks preserve the open folder and file. **Download** saves the original.
 
 - PDFs have page, zoom and fit-to-page controls.
 - Images and browser-supported audio and video open in the preview.
@@ -39,7 +38,7 @@ Files and folders share names within each parent. A name must contain 1–255 ch
 blank, `.`, `..` or contain a slash. Duplicate uploads receive a numeric suffix. Rename and move report
 a conflict if the target name is already in use.
 
-Open the actions menu beside a file or folder to rename, move or delete it. Available actions depend
+Open the actions menu on a file or folder to rename, move or delete it. Available actions depend
 on project permissions. Files also support **Copy to…** and **Set expiry**. A copy transfers the file
 through the browser and receives a new ID, with the original expiry preserved. Moving and renaming
 keep the ID, so workflows can still resolve the file. Paths change when a parent moves or is renamed.
@@ -53,17 +52,17 @@ Select a file parameter in a workflow step to open the project explorer. Choose 
 **Upload** to add one to the selected folder, then select **Use file**. A list parameter accepts
 multiple files. The workflow stores file IDs and metadata. It reads the contents when it runs.
 
-Open **Executions** and choose a run. The **Files** row includes input files and files produced by
-steps, even if the workflow returns a path or another value. Select a filename to preview or download
-it. Each open checks the current project permissions and expiry. A deleted file can still appear in
+Open **Executions**, choose a run and select a step. Files the step received or returned appear below
+the matching parameter or result. Select a filename to preview or download it. If a step stores a
+file but returns only a path, select the trigger to find it under **Other files from this run**. Each open checks the current project permissions and expiry. A deleted file can still appear in
 the recorded run, but its contents are no longer available.
 
 ## Local integration
 
 The Files page uses the project storage queries and mutations in Sagittarius. It requests all folder
 pages with `storageFolders(recursive: true)` and loads each folder’s files when first opened.
-The explorer reuses those listings until you choose **Refresh**, make a change or leave Files.
-A refresh updates the root, expanded folders and the selected file’s folder.
+The grid reuses those listings until you choose **Refresh**, make a change or leave Files.
+A refresh updates the open folder and the folders above it.
 Opening, copying or downloading a file requests a fresh signed URL.
 
 Sculptor forwards `/storage_objects/upload` and `/storage_objects/download` to the storage service.

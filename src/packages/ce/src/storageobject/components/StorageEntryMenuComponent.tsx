@@ -3,14 +3,12 @@ import {Button, Icon, Menu, MenuContent, MenuItem, MenuPortal, MenuTrigger} from
 import type {Entry, FileAction} from "../services/StorageObject.types"
 import type {StorageObjectService} from "../services/StorageObject.service"
 import {downloadFile} from "../utils/StorageObject.download.util"
-import styles from "../pages/Files.module.scss"
 
 interface Props {
     entry: Entry
     service: StorageObjectService
     canCreate: boolean
     available: boolean
-    expanded: boolean
     onAction: (action: FileAction) => void
     onOpen: () => void
 }
@@ -25,11 +23,11 @@ export const StorageEntryMenuComponent: React.FC<Props> = props => {
     // A closing portal can intercept the next click on the same row during its exit animation.
     return <Menu modal={false} open={open} onOpenChange={setOpen}>
         <MenuTrigger asChild>
-            <Button paddingSize="xxs" variant="none" className={styles.actions} aria-label={`Actions for ${name}`}><Icon icon="dots" size={16}/></Button>
+            <Button paddingSize="xxs" variant="none" aria-label={`Actions for ${name}`}><Icon icon="dots" size={16}/></Button>
         </MenuTrigger>
         {open && <MenuPortal>
             <MenuContent align="end" onCloseAutoFocus={event => event.preventDefault()}>
-                <MenuItem onSelect={onOpen}><Icon icon={props.expanded ? "chevron-up" : "eye"} size={16}/> {props.expanded ? "Collapse" : "Open"}</MenuItem>
+                <MenuItem onSelect={onOpen}><Icon icon="eye" size={16}/> Open</MenuItem>
                 {file && available && <MenuItem onSelect={() => downloadFile(service, file)}>
                     <Icon icon="download" size={16}/> Download
                 </MenuItem>}

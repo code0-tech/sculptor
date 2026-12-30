@@ -56,7 +56,6 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
     const client = useApolloClient()
     const pathname = usePathname()
     const params = useParams()
-    const isFilesPage = !!params.projectId && pathname.endsWith("/files")
     const currentSession = useUserSession()
 
     const graphqlClient = React.useMemo(() => new GraphqlClient(client), [client])
@@ -97,7 +96,7 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
     const [, datatypeService] = datatype
     const [, flowTypeService] = flowtype
     const [, moduleService] = modules
-    const loadWorkflows = !!currentSession && !!params.namespaceId && !!params.projectId && !isFilesPage
+    const loadWorkflows = !!currentSession && !!params.namespaceId && !!params.projectId
     const runtimeId = React.useMemo(() => loadWorkflows
         ? projectStore.find(item => item.payload.id === projectId)?.payload.primaryRuntime?.id : undefined,
         [loadWorkflows, projectStore, projectId])
@@ -125,48 +124,46 @@ const ApplicationLayout: React.FC<ApplicationLayoutProps> = ({children, sidebar,
         <ApplicationMiddlewareComponent>
             <MfaProviderComponent>
                 <FullScreen bg={"var(--primary)"}>
-                    {!isFilesPage && <>
+                    <div style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: "scaleX(-1)",
+                        height: "50%",
+                        opacity: "0.25"
+                    }}>
                         <div style={{
                             position: "absolute",
-                            top: 0,
+                            top: "0",
                             left: 0,
                             width: "100%",
-                            transform: "scaleX(-1)",
-                            height: "50%",
-                            opacity: "0.25"
-                        }}>
-                            <div style={{
-                                position: "absolute",
-                                top: "0",
-                                left: 0,
-                                width: "100%",
-                                height: "100%",
-                                background: "radial-gradient(circle at top right,rgba(25, 24, 37, 0) 0%, var(--primary) 35%)",
-                                zIndex: "1",
-                                WebkitBackdropFilter: "blur(5rem)",
-                            }}/>
-                            <AuroraBackground/>
-
-                        </div>
-
-                        <div style={{
-                            position: "absolute",
-                            top: 0,
-                            right: 0,
-                            width: "100%",
-                            transform: "",
                             height: "100%",
-                            opacity: "0.25",
-                            filter: "blur(5rem)",
-                        }}>
-                            <AuroraBackground/>
+                            background: "radial-gradient(circle at top right,rgba(25, 24, 37, 0) 0%, var(--primary) 35%)",
+                            zIndex: "1",
+                            WebkitBackdropFilter: "blur(5rem)",
+                        }}/>
+                        <AuroraBackground/>
 
-                        </div>
-                    </>}
+                    </div>
+
+                    <div style={{
+                        position: "absolute",
+                        top: 0,
+                        right: 0,
+                        width: "100%",
+                        transform: "",
+                        height: "100%",
+                        opacity: "0.25",
+                        filter: "blur(5rem)",
+                    }}>
+                        <AuroraBackground/>
+
+                    </div>
                     <Layout p={1} showLayoutSplitter={false} layoutGap={32}
                             leftContent={<ApplicationNavigationView/>}>
                         <Layout showLayoutSplitter={false} layoutGap={32}
-                                leftContent={!isAddLicensePage && !isFilesPage ? <div style={{
+                                leftContent={!isAddLicensePage ? <div style={{
                                     height: "100%",
                                     boxSizing: "border-box",
                                     maxWidth: "20vw"

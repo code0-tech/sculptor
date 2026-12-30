@@ -33,7 +33,7 @@ import {useParams} from "next/navigation";
 import {Namespace, NamespaceProject} from "@code0-tech/sagittarius-graphql-types";
 import {ProjectService} from "@edition/project/services/Project.service";
 
-export const ProjectMenuView: React.FC<{backToProject?: boolean}> = ({backToProject}) => {
+export const ProjectMenuView: React.FC = () => {
 
     const params = useParams()
     const projectService = useService(ProjectService)
@@ -56,12 +56,11 @@ export const ProjectMenuView: React.FC<{backToProject?: boolean}> = ({backToProj
     const name = projects.find(project => project.id === projectId)?.name ?? ""
 
     return <>
-        <Link href={backToProject ? `/namespace/${namespaceIndex}/project/${projectIndex}` : `/namespace/${namespaceIndex}`}
-              prefetch={!backToProject} style={{display: "contents"}}>
+        <Link href={`/namespace/${namespaceIndex}`} prefetch style={{display: "contents"}}>
             <Button style={{borderRadius: "50rem"}} paddingSize={"xxs"} w={"100%"} variant={"none"} justify={"flex-start"}>
                 <IconArrowLeft size={13}/>
                 <Text>
-                    {backToProject ? "Back to project" : "Go back to workspace"}
+                    Go back to workspace
                 </Text>
             </Button>
         </Link>

@@ -128,11 +128,12 @@ export const FlowFolderView: React.FC = () => {
                 <Text size={"md"} hierarchy={"tertiary"}>Integrations</Text>
             </Button>
         </Link>
-        <Button variant={"none"} w={"100%"} justify={"flex-start"} paddingSize={"xxs"}
-                onClick={() => router.push(`/namespace/${namespaceIndex}/project/${projectIndex}/files`)}>
-            <Icon icon="files" size={13}/>
-            <Text size={"md"} hierarchy={"tertiary"}>Files</Text>
-        </Button>
+        <Link href={`/namespace/${namespaceIndex}/project/${projectIndex}/files`} style={{width: "100%"}}>
+            <Button variant={"none"} w={"100%"} justify={"flex-start"} paddingSize={"xxs"}>
+                <Icon icon="files" size={13}/>
+                <Text size={"md"} hierarchy={"tertiary"}>Files</Text>
+            </Button>
+        </Link>
         <Button data-qa-selector={"dashboard-flow-create"} variant={"none"} w={"100%"} justify={"flex-start"}
                 paddingSize={"xxs"} onClick={() => {
             setCreateDialogOpen(true)

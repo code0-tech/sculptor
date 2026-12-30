@@ -4,6 +4,7 @@ import {Button, DialogFooter, Flex, Icon, Input, Text} from "@code0-tech/pictor"
 import {useUserSession} from "@edition/user/hooks/User.session.hook"
 import {StorageDialogComponent} from "./StorageDialogComponent"
 import {StorageObjectListView} from "../views/StorageObjectListView"
+import {useStorageSettled} from "../hooks/StorageObject.settled.hook"
 import {useStorageObjects} from "../hooks/StorageObject.hook"
 import {workflowFile} from "../utils/StorageObject.workflowFile.util"
 import {uploadStorageObject} from "../utils/StorageObject.upload.util"
@@ -29,8 +30,9 @@ export const StorageWorkflowPickerComponent: React.FC<Props> = ({selected, multi
     const input = React.useRef<HTMLInputElement>(null)
     const uploadController = React.useRef<AbortController | null>(null)
     const projectId = `gid://sagittarius/NamespaceProject/${Number(params.projectId)}` as const
-    const {service, data, expanded, toggle, error, refresh} = useStorageObjects(
+    const {data, expanded, toggle, ready, error, refresh} = useStorageObjects(
         `gid://sagittarius/Namespace/${Number(params.namespaceId)}`, projectId, folder)
+    const view = useStorageSettled(React.useMemo(() => ({folder, expanded, search}), [folder, expanded, search]), ready)
     const selection = React.useMemo(() => new Set(files.map(item => item.id)), [files])
     const accepts = React.useCallback((contentType: string) => {
         const type = contentType.split(";")[0].trim().toLowerCase()
@@ -90,8 +92,8 @@ export const StorageWorkflowPickerComponent: React.FC<Props> = ({selected, multi
         <Input type="search" aria-label="Search this folder" placeholder="Search this folder"
             value={search} onChange={event => setSearch(event.currentTarget.value)}/>
         <Flex h="min(36dvh, 22rem)" mih="7rem" style={{flexDirection: "column"}}>
-            {data && <StorageObjectListView tree={data.tree} files={data.files} errors={data.errors} service={service}
-                expanded={expanded} folderId={folder} canCreate={data.canCreate} search={search} sort="Name"
+            {data && <StorageObjectListView tree={data.tree} files={data.files} errors={data.errors}
+                expanded={view.expanded} folderId={view.folder} search={view.search} sort="Name"
                 descending={false} onOpen={choose} selection={selection} accepts={accepts}/>}
             {!data && <Text role="status">{error ?? "Loading files…"}</Text>}
             {error && <Button onClick={refresh}>Retry</Button>}

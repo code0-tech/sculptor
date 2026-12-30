@@ -14,7 +14,7 @@ interface Explorer {
 }
 
 export const useStorageObjects = (namespaceId: Namespace['id'], projectId: NamespaceProject['id'],
-    folderId?: StorageFolderId, previewParent?: StorageFolderId) => {
+    folderId?: StorageFolderId) => {
     const client = useApolloClient()
     const service = React.useMemo(() => new StorageObjectService(new GraphqlClient(client), namespaceId, projectId),
         [client, namespaceId, projectId])
@@ -37,13 +37,13 @@ export const useStorageObjects = (namespaceId: Namespace['id'], projectId: Names
     const visible = React.useMemo(() => {
         if (!tree) return new Set<StorageFolderId>()
         const ids = new Set([...expanded].filter(id => folderPath(tree, id).every(folder => expanded.has(folder.id))))
-        if (previewParent && tree.has(previewParent)) ids.add(previewParent)
+        if (folderId && tree.has(folderId)) ids.add(folderId)
         return ids
-    }, [expanded, tree, previewParent])
+    }, [expanded, tree, folderId])
+    const ready = !!data && [...visible].every(id => data.files.has(id) || data.errors.has(id))
     const toggle = React.useCallback((id: StorageFolderId, open: boolean) => {
         setOverrides(previous => new Map(previous).set(id, open))
     }, [])
-    const reveal = React.useCallback(() => setOverrides(new Map()), [])
 
     // Refresh open branches together so the active document stays mounted while its folder reloads.
     const reload = React.useEffectEvent(async () => {
@@ -101,5 +101,5 @@ export const useStorageObjects = (namespaceId: Namespace['id'], projectId: Names
         }
     }, [data, loading, visible, service])
 
-    return {service, data, error, loading, refresh, expanded, toggle, reveal}
+    return {service, data, error, loading, refresh, ready, expanded, toggle}
 }

@@ -97,7 +97,7 @@ export const StorageObjectPreviewView: React.FC<Props> = ({service, file, onClos
             <Button variant="none" aria-label={fullscreenLabel} title={fullscreenLabel} onClick={toggle}>
                 <Icon icon={expanded ? "arrows-minimize" : "arrows-maximize"} size={17}/>
             </Button>
-            <Button variant="none" aria-label="Close" title="Close preview" onClick={onClose}><Icon icon="x" size={17}/></Button>
+            <Button autoFocus variant="none" aria-label="Close" title="Close preview" onClick={onClose}><Icon icon="x" size={17}/></Button>
         </Flex>
         <Flex flex={1} mih="0" miw="0" align="center" justify="center">
             {message ? <Flex className={styles.empty} role="status">
