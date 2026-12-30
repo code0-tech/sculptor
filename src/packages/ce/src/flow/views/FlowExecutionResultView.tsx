@@ -44,7 +44,10 @@ import {
     useStore,
     withAlpha
 } from "@code0-tech/pictor";
-import {FlowExecutionFilesComponent} from "@edition/flow/components/FlowExecutionFilesComponent"
+import {FlowResultFilesComponent} from "@edition/flow/components/FlowResultFilesComponent"
+import {FlowUnreturnedFilesComponent} from "@edition/flow/components/FlowUnreturnedFilesComponent"
+import {StorageFilePreviewComponent} from "@edition/storageobject/components/StorageFilePreviewComponent"
+import type {WorkflowFile} from "@edition/storageobject/services/StorageObject.types"
 import {FlowService} from "@edition/flow/services/Flow.service";
 import {IconPlayerPlayFilled, IconPlus} from "@tabler/icons-react";
 import {
@@ -102,6 +105,8 @@ export const FlowExecutionResultView: React.FC = () => {
     const setActiveTab = useFlowExecutionStore(state => state.setSelectedExecutionId)
     const [openGanttItemId, setOpenGanttItemId] = React.useState<string>()
     const [hoveredGanttItemId, setHoveredGanttItemId] = React.useState<string>()
+    const [openFile, setOpenFile] = React.useState<WorkflowFile>()
+    const closeFile = React.useCallback(() => setOpenFile(undefined), [])
     const previousPendingRef = React.useRef<string[]>([])
 
     const namespaceIndex = params.namespaceId as any as number
@@ -377,9 +382,6 @@ export const FlowExecutionResultView: React.FC = () => {
                                                     p={"0"}
                                                     value={id!}
                                                     key={id}>
-                                <Flex h="100%" mih="0" miw="0" style={{flexDirection: "column"}}>
-                                    {execution && activeTab === id && <FlowExecutionFilesComponent key={id} execution={execution}/>}
-                                    <Flex flex={1} mih="0" miw="0" style={{flexDirection: "column"}}>
                                 <Gantt step={0.15} stepWidth={"50px"} rowHeight={"50px"} items={items} start={0}>
                                     {(item) => {
 
@@ -499,10 +501,14 @@ export const FlowExecutionResultView: React.FC = () => {
                                                                         {parameter?.names?.[0]?.content}
                                                                     </Text>
                                                                     <JsonView collapsed  value={input.value ?? input.subFlowFunctionResult ?? {}}/>
+                                                                    <FlowResultFilesComponent value={input.value} onOpen={setOpenFile}/>
                                                                 </div>
 
                                                             }) : item.type === "trigger" ? (
-                                                                <JsonView collapsed  value={item.data.input ?? {}}/>
+                                                                <>
+                                                                    <JsonView collapsed  value={item.data.input ?? {}}/>
+                                                                    <FlowResultFilesComponent value={item.data.input} onOpen={setOpenFile}/>
+                                                                </>
                                                             ) : null}
                                                         </>
 
@@ -532,19 +538,22 @@ export const FlowExecutionResultView: React.FC = () => {
                                                                             }}/>
                                                                         </>
                                                                     ) : (
-                                                                        <JsonView collapsed  value={item.data.success?.value ?? {}}/>
+                                                                        <>
+                                                                            <JsonView collapsed  value={item.data.success?.value ?? {}}/>
+                                                                            <FlowResultFilesComponent value={item.data.success?.value} onOpen={setOpenFile}/>
+                                                                        </>
                                                                     )}
                                                                 </div>
                                                             )
                                                         }
+                                                        {item.type === "trigger" && execution && <FlowUnreturnedFilesComponent
+                                                            execution={execution} onOpen={setOpenFile}/>}
                                                     </MenuContent>
                                                 </MenuPortal>
                                             </Menu>
                                         }
                                     }}
                                 </Gantt>
-                                    </Flex>
-                                </Flex>
                             </FileTabsContent>
                         }) : pendingExecutions.length > 0 ? null : (
                             <Flex align={"center"} justify={"center"} h={"100%"}
@@ -578,6 +587,7 @@ export const FlowExecutionResultView: React.FC = () => {
             </Layout>
 
         </FileTabs>
+        {openFile && <StorageFilePreviewComponent key={openFile.id} file={openFile} onClose={closeFile}/>}
     </>
 
 }

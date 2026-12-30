@@ -11,7 +11,7 @@ const aliases = registerHooks({
         return next(new URL("../src/packages/ce/src/" + name.slice(9) + ".ts", import.meta.url).href, context)
     }
 })
-const {executionFiles} = await import("../src/packages/ce/src/flow/utils/Flow.executionFiles.util.ts")
+const {unreturnedFiles} = await import("../src/packages/ce/src/flow/utils/Flow.unreturnedFiles.util.ts")
 aliases.deregister()
 
 const pdf = {id: 42, fileName: "Brief.pdf", contentType: "application/pdf", size: 143, checksum: "sha256:test"}
@@ -45,18 +45,14 @@ test("finds nested files and rejects links, malformed references and embedded ba
         {valueType: "base64", fileName: pdf.fileName, value: ""}]), [pdf])
 })
 
-test("merges inputs, intermediate results and saved outputs by ID across a run", () => {
+test("finds only the saved files that no input or result of the run contains", () => {
     const copy = {...pdf, id: 43}
     const saved = {...pdf, id: 44}
     const result = {input: {uploads: [pdf]}, nodeResults: {nodes: [
         {parameterResults: [{value: pdf}], success: {__typename: "RawValue", value: {file: copy}}},
         {parameterResults: [{value: [copy]}], success: {__typename: "RawValue", value: "/Exports/Brief.pdf"}}
     ]}, success: "/Exports/Brief.pdf"}
-    assert.deepEqual(executionFiles(result, [copy, saved]), [
-        {file: pdf, input: true, output: false},
-        {file: copy, input: false, output: true},
-        {file: saved, input: false, output: true}
-    ])
-    assert.deepEqual(executionFiles({input: [pdf], success: pdf}, []), [{file: pdf, input: true, output: true}])
-    assert.deepEqual(executionFiles({error: {message: "failed"}}, []), [])
+    assert.deepEqual(unreturnedFiles(result, [copy, saved]), [saved])
+    assert.deepEqual(unreturnedFiles({input: [pdf], success: copy}, [copy]), [])
+    assert.deepEqual(unreturnedFiles({error: {message: "failed"}}, [saved]), [saved])
 })
